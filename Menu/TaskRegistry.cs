@@ -23,6 +23,7 @@ public static class TaskRegistry
         new Task08_FizzBuzz(),
         new Task09_ArrayStats(),
         new Task10_Sorting(),
+        new Task11_MatrixDiagonal(),
     ];
 
     /// <summary>Задания уровня 2 (16–35).</summary>
