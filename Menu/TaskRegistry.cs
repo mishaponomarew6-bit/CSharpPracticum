@@ -14,6 +14,7 @@ public static class TaskRegistry
     public static readonly ITask[] Level1 =
     [
         new Task01_HelloWorld(),
+        new Task02_Primitives(),
     ];
 
     /// <summary>Задания уровня 2 (16–35).</summary>
