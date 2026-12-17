@@ -24,6 +24,7 @@ public static class TaskRegistry
         new Task09_ArrayStats(),
         new Task10_Sorting(),
         new Task11_MatrixDiagonal(),
+        new Task12_Palindrome(),
     ];
 
     /// <summary>Задания уровня 2 (16–35).</summary>
