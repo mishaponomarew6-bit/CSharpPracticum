@@ -15,6 +15,10 @@ public static class TaskRegistry
     [
         new Task01_HelloWorld(),
         new Task02_Primitives(),
+        new Task03_Calculator(),
+        new Task04_EvenOdd(),
+        new Task05_MultiplicationTable(),
+        new Task06_DigitSum(),
     ];
 
     /// <summary>Задания уровня 2 (16–35).</summary>
