@@ -22,6 +22,7 @@ public static class TaskRegistry
         new Task07_ReverseString(),
         new Task08_FizzBuzz(),
         new Task09_ArrayStats(),
+        new Task10_Sorting(),
     ];
 
     /// <summary>Задания уровня 2 (16–35).</summary>
