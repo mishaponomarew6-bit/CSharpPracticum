@@ -20,6 +20,7 @@ public static class TaskRegistry
         new Task05_MultiplicationTable(),
         new Task06_DigitSum(),
         new Task07_ReverseString(),
+        new Task08_FizzBuzz(),
     ];
 
     /// <summary>Задания уровня 2 (16–35).</summary>
