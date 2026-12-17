@@ -19,6 +19,7 @@ public static class TaskRegistry
         new Task04_EvenOdd(),
         new Task05_MultiplicationTable(),
         new Task06_DigitSum(),
+        new Task07_ReverseString(),
     ];
 
     /// <summary>Задания уровня 2 (16–35).</summary>
