@@ -1,2 +1,4 @@
-﻿// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
+﻿using CSharpPracticum.Menu;
+
+var mainMenu = new MainMenu();
+mainMenu.Run();
