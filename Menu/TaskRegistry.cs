@@ -30,5 +30,6 @@ public static class TaskRegistry
         new Task38_ListVsLinkedList(),
         new Task39_EvenNumbersGenerator(),
         new Task40_AsyncDownload(),
+        new Task41_WhenAllParallel(),
     ];
 }
