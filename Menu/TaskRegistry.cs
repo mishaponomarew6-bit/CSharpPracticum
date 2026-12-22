@@ -32,5 +32,6 @@ public static class TaskRegistry
         new Task40_AsyncDownload(),
         new Task41_WhenAllParallel(),
         new Task42_Cancellation(),
+        new Task43_ExceptionOrder(),
     ];
 }
