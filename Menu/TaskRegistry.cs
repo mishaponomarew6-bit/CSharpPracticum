@@ -31,6 +31,7 @@ public static class TaskRegistry
         new Task25_Shapes(),
         new Task26_DiscountStrategy(),
         new Task27_StudentSorting(),
+        new Task28_Point(),
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
