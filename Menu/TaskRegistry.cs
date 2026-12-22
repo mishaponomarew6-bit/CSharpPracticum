@@ -37,6 +37,7 @@ public static class TaskRegistry
         new Task31_FileWriterDisposable(),
         new Task32_Temperature(),
         new Task33_EmployeesLinq(),
+        new Task34_WordGrouping(),
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
