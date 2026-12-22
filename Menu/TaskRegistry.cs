@@ -36,6 +36,7 @@ public static class TaskRegistry
         new Task30_BankAccount(),
         new Task31_FileWriterDisposable(),
         new Task32_Temperature(),
+        new Task33_EmployeesLinq(),
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
