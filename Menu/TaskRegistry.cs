@@ -32,6 +32,7 @@ public static class TaskRegistry
         new Task26_DiscountStrategy(),
         new Task27_StudentSorting(),
         new Task28_Point(),
+        new Task29_NotificationFactory(),
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
