@@ -1,4 +1,4 @@
-﻿using CSharpPracticum.Common;
+using CSharpPracticum.Common;
 using CSharpPracticum.Tasks.Level1;
 using CSharpPracticum.Tasks.Level2;
 using CSharpPracticum.Tasks.Level3;
@@ -25,6 +25,6 @@ public static class TaskRegistry
     /// <summary>Задания уровня 3 (36–50).</summary>
     public static readonly ITask[] Level3 =
     [
-        new Task36_FindDuplicates(),
+        new Task36_Duplicates(),
     ];
 }
