@@ -28,5 +28,7 @@ public static class TaskRegistry
         new Task36_Duplicates(),
         new Task37_FibonacciMemo(),
         new Task38_ListVsLinkedList(),
+        new Task39_EvenNumbersGenerator(),
+
     ];
 }
