@@ -26,5 +26,6 @@ public static class TaskRegistry
     public static readonly ITask[] Level3 =
     [
         new Task36_Duplicates(),
+        new Task37_FibonacciMemo(),
     ];
 }
