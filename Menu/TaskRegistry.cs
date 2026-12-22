@@ -20,6 +20,7 @@ public static class TaskRegistry
     public static readonly ITask[] Level2 =
     [
         new Task16_StringExtensions(),
+        new Task17_StringBuilderBenchmark(),
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
