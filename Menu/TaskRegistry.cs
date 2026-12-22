@@ -29,6 +29,7 @@ public static class TaskRegistry
         new Task23_Nullable(),
         new Task24_Animals(),
         new Task25_Shapes(),
+        new Task26_DiscountStrategy(),
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
