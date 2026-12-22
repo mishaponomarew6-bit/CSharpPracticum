@@ -1,0 +1,3 @@
+dotnet new xunit -n CSharpPracticum.Tests
+dotnet add CSharpPracticum.Tests reference CSharpPracticum
+dotnet sln add CSharpPracticum.Tests/CSharpPracticum.Tests.csproj

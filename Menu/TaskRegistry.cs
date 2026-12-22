@@ -34,5 +34,7 @@ public static class TaskRegistry
         new Task42_Cancellation(),
         new Task43_ExceptionOrder(),
         new Task44_TodoList(),
+        new Task45_Library(),
+        new Task45_LibraryTests(),
     ];
 }
