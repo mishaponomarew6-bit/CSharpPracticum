@@ -26,6 +26,8 @@ public static class TaskRegistry
         new Task20_Generics(),
         new Task21_DayOfWeekEnum(),
         new Task22_ParamsOverload(),
+        new Task23_Nullable(),
+
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
