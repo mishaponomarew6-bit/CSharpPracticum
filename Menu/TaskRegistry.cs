@@ -22,6 +22,7 @@ public static class TaskRegistry
         new Task16_StringExtensions(),
         new Task17_StringBuilderBenchmark(),
         new Task18_TryParseVsTryCatch(),
+        new Task19_MyStackQueue(),
     ];
 
     /// <summary>Задания уровня 3 (36–50).</summary>
