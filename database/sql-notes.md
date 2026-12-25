@@ -82,3 +82,23 @@ FK_EP_Projects	EmployeeProjects	Projects
 База PracticeDB и все 4 таблицы созданы. Связи корректны:
 Employees.DepartmentId → Departments.DepartmentId, self-FK Employees.ManagerId → Employees.EmployeeId,
 EmployeeProjects — many-to-many между Employees и Projects. Скрипт идемпотентен: повторный запуск пересоздаёт БД с нуля.
+## Task 02 — INSERT: заполнение данными
+
+### SQL
+уже есть в init.sql
+### Запрос
+SELECT 'Departments'      AS TableName, COUNT(*) AS RowCount FROM Departments
+UNION ALL
+SELECT 'Employees',       COUNT(*) FROM Employees
+UNION ALL
+SELECT 'Projects',        COUNT(*) FROM Projects
+UNION ALL
+SELECT 'EmployeeProjects',COUNT(*) FROM EmployeeProjects;
+### Результат
+TableName	   RowCount
+Departments	      4
+Employees	     10
+Projects	      5
+EmployeeProjects     14
+### Вывод
+Данные вставлены во все 4 таблицы. ManagerId заполнен через UPDATE после вставки сотрудников (self-FK требует, чтобы руководитель уже существовал). EmployeeProjects — many-to-many с 14 назначениями. Количество строк совпадает с ожидаемым.

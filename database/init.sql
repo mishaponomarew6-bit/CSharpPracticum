@@ -1,7 +1,3 @@
-```sql
--- =====================================================
--- init.sql — учебная БД PracticeDB
--- =====================================================
 IF DB_ID('PracticeDB') IS NOT NULL
 BEGIN
     ALTER DATABASE PracticeDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
@@ -81,4 +77,3 @@ INSERT INTO EmployeeProjects (EmployeeId, ProjectId, Hours) VALUES
     (7, 2, 95),  (8, 5, 130),
     (10, 4, 200),(10, 1, 30);
 GO
-```
