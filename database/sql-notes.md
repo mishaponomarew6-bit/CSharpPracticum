@@ -55,7 +55,7 @@ CREATE TABLE EmployeeProjects (
     CONSTRAINT PK_EmployeeProjects PRIMARY KEY (EmployeeId, ProjectId),
     CONSTRAINT FK_EP_Employees FOREIGN KEY (EmployeeId) REFERENCES Employees(EmployeeId),
     CONSTRAINT FK_EP_Projects  FOREIGN KEY (ProjectId)  REFERENCES Projects(ProjectId)
-);
+);```
 ### Запрос
 SELECT TABLE_NAME
 FROM INFORMATION_SCHEMA.TABLES
@@ -85,8 +85,11 @@ EmployeeProjects — many-to-many между Employees и Projects. Скрипт
 ## Task 02 — INSERT: заполнение данными
 
 ### SQL
+
 уже есть в init.sql
+
 ### Запрос
+
 SELECT 'Departments'      AS TableName, COUNT(*) AS RowCount FROM Departments
 UNION ALL
 SELECT 'Employees',       COUNT(*) FROM Employees
@@ -94,11 +97,126 @@ UNION ALL
 SELECT 'Projects',        COUNT(*) FROM Projects
 UNION ALL
 SELECT 'EmployeeProjects',COUNT(*) FROM EmployeeProjects;
+
 ### Результат
+
 TableName	   RowCount
 Departments	      4
 Employees	     10
 Projects	      5
 EmployeeProjects     14
+
 ### Вывод
+
 Данные вставлены во все 4 таблицы. ManagerId заполнен через UPDATE после вставки сотрудников (self-FK требует, чтобы руководитель уже существовал). EmployeeProjects — many-to-many с 14 назначениями. Количество строк совпадает с ожидаемым.
+
+## Task 03 — SELECT + WHERE: базовые выборки
+
+### SQL
+
+```sql
+USE PracticeDB;
+GO
+
+-- 1. Сотрудники с зарплатой > 50000
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE Salary > 50000
+ORDER BY Salary DESC;
+
+-- 2. Сотрудники, нанятые в 2023 году
+SELECT EmployeeId, EmployeeName, HireDate
+FROM Employees
+WHERE YEAR(HireDate) = 2023
+ORDER BY HireDate;
+
+-- 3. Сотрудники, чьё имя начинается на «А»
+SELECT EmployeeId, EmployeeName
+FROM Employees
+WHERE EmployeeName LIKE N'А%'
+ORDER BY EmployeeName;
+
+-- 4. Сотрудники из отдела DepartmentId = 2
+SELECT EmployeeId, EmployeeName, DepartmentId
+FROM Employees
+WHERE DepartmentId = 2
+ORDER BY EmployeeName;
+
+-- 5. Сотрудники с зарплатой в диапазоне 40000–60000
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE Salary BETWEEN 40000 AND 60000
+ORDER BY Salary;```
+
+### Запрос
+
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE Salary > 50000
+ORDER BY Salary DESC;
+
+-- 2. Сотрудники, нанятые в 2023 году
+SELECT EmployeeId, EmployeeName, HireDate
+FROM Employees
+WHERE YEAR(HireDate) = 2023
+ORDER BY HireDate;
+
+-- 3. Сотрудники, чьё имя начинается на «А»
+SELECT EmployeeId, EmployeeName
+FROM Employees
+WHERE EmployeeName LIKE N'А%'
+ORDER BY EmployeeName;
+
+-- 4. Сотрудники из отдела DepartmentId = 2
+SELECT EmployeeId, EmployeeName, DepartmentId
+FROM Employees
+WHERE DepartmentId = 2
+ORDER BY EmployeeName;
+
+-- 5. Сотрудники с зарплатой в диапазоне 40000–60000
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE Salary BETWEEN 40000 AND 60000
+ORDER BY Salary;
+
+### Результат
+
+1. Salary > 50000 — 7 строк (пример):
+
+EmployeeId	EmployeeName	Salary
+10	Алексей Лебедев	90000.00
+2	Пётр Сидоров	72000.00
+1	Анна Иванова	65000.00
+5	Ольга Смирнова	61000.00
+6	Дмитрий Орлов	58000.00
+3	Мария Кузнецова	55000.00
+7	Елена Волкова	52000.00
+2. YEAR(HireDate) = 2023 — 2 строки:
+
+EmployeeId	EmployeeName	HireDate
+4	Иван Петров	2023-02-10
+7	Елена Волкова	2023-06-01
+3. LIKE N'А%' — 2 строки:
+
+EmployeeId	EmployeeName
+10	Алексей Лебедев
+1	Анна Иванова
+4. DepartmentId = 2 — 3 строки:
+
+EmployeeId	EmployeeName	DepartmentId
+6	Дмитрий Орлов	2
+7	Елена Волкова	2
+5	Ольга Смирнова	2
+5. BETWEEN 40000 AND 60000 — 6 строк:
+
+EmployeeId	EmployeeName	Salary
+9	Наталья Соколова	43000.00
+8	Сергей Морозов	45000.00
+4	Иван Петров	48000.00
+7	Елена Волкова	52000.00
+3	Мария Кузнецова	55000.00
+6	Дмитрий Орлов	58000.00
+
+### Вывод
+
+Все 5 запросов возвращают непустой результат. LIKE N'А%' требует Unicode-префикса N для кириллицы в NVARCHAR. BETWEEN включает границы (40000 и 60000). YEAR(HireDate) работает, но для больших таблиц лучше HireDate >= '2023-01-01' AND HireDate < '2024-01-01' — индекс по дате будет использоваться.
