@@ -55,7 +55,9 @@ CREATE TABLE EmployeeProjects (
     CONSTRAINT PK_EmployeeProjects PRIMARY KEY (EmployeeId, ProjectId),
     CONSTRAINT FK_EP_Employees FOREIGN KEY (EmployeeId) REFERENCES Employees(EmployeeId),
     CONSTRAINT FK_EP_Projects  FOREIGN KEY (ProjectId)  REFERENCES Projects(ProjectId)
-);```
+);
+```
+
 ### Запрос
 SELECT TABLE_NAME
 FROM INFORMATION_SCHEMA.TABLES
@@ -146,7 +148,8 @@ ORDER BY EmployeeName;
 SELECT EmployeeId, EmployeeName, Salary
 FROM Employees
 WHERE Salary BETWEEN 40000 AND 60000
-ORDER BY Salary;```
+ORDER BY Salary;
+```
 
 ### Запрос
 
