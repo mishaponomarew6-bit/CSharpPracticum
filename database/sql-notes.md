@@ -73,11 +73,11 @@ Employees
 Projects
 Также проверены внешние ключи:
 
-ForeignKeyName	ParentTable	ReferencedTable
-FK_Employees_Departments	Employees	Departments
-FK_Employees_Manager	Employees	Employees
-FK_EP_Employees	EmployeeProjects	Employees
-FK_EP_Projects	EmployeeProjects	Projects
+| ForeignKeyName | ParentTable | ReferencedTable |
+| FK_Employees_Departments | Employees | Departments |
+| FK_Employees_Manager | Employees | Employees |
+| FK_EP_Employees | EmployeeProjects | Employees |
+| FK_EP_Projects | EmployeeProjects | Projects |
 
 ### Вывод
 
@@ -102,11 +102,11 @@ SELECT 'EmployeeProjects',COUNT(*) FROM EmployeeProjects;
 
 ### Результат
 
-TableName	   RowCount
-Departments	      4
-Employees	     10
-Projects	      5
-EmployeeProjects     14
+| TableName | RowCount |
+| Departments | 4 |
+| Employees | 10 |
+| Projects | 5 |
+| EmployeeProjects | 14 |
 
 ### Вывод
 
@@ -186,39 +186,43 @@ ORDER BY Salary;
 
 1. Salary > 50000 — 7 строк (пример):
 
-EmployeeId	EmployeeName	Salary
-10	Алексей Лебедев	90000.00
-2	Пётр Сидоров	72000.00
-1	Анна Иванова	65000.00
-5	Ольга Смирнова	61000.00
-6	Дмитрий Орлов	58000.00
-3	Мария Кузнецова	55000.00
-7	Елена Волкова	52000.00
+| EmployeeId | EmployeeName | Salary |
+| 10 | Алексей Лебедев | 90000.00 |
+| 2 | Пётр Сидоров | 72000.00 |
+| 1 | Анна Иванова | 65000.00 |
+| 5 | Ольга Смирнова | 61000.00 |
+| 6 | Дмитрий Орлов | 58000.00 |
+| 3 | Мария Кузнецова | 55000.00 |
+| 7 | Елена Волкова | 52000.00 |
+
 2. YEAR(HireDate) = 2023 — 2 строки:
 
-EmployeeId	EmployeeName	HireDate
-4	Иван Петров	2023-02-10
-7	Елена Волкова	2023-06-01
+| EmployeeId | EmployeeName | HireDate |
+| 4 | Иван Петров | 2023-02-10 |
+| 7 | Елена Волкова | 2023-06-01 |
+
 3. LIKE N'А%' — 2 строки:
 
-EmployeeId	EmployeeName
-10	Алексей Лебедев
-1	Анна Иванова
+| EmployeeId | EmployeeName |
+| 10 | Алексей Лебедев |
+1 | Анна Иванова
+
 4. DepartmentId = 2 — 3 строки:
 
-EmployeeId	EmployeeName	DepartmentId
-6	Дмитрий Орлов	2
-7	Елена Волкова	2
-5	Ольга Смирнова	2
+EmployeeId | EmployeeName | DepartmentId
+| 6 | Дмитрий Орлов | 2 |
+| 7 | Елена Волкова | 2 |
+| 5 | Ольга Смирнова | 2 |
+
 5. BETWEEN 40000 AND 60000 — 6 строк:
 
-EmployeeId	EmployeeName	Salary
-9	Наталья Соколова	43000.00
-8	Сергей Морозов	45000.00
-4	Иван Петров	48000.00
-7	Елена Волкова	52000.00
-3	Мария Кузнецова	55000.00
-6	Дмитрий Орлов	58000.00
+| EmployeeId | EmployeeName | Salary |
+| 9 | Наталья Соколова | 43000.00 |
+| 8 | Сергей Морозов | 45000.00 |
+| 4 | Иван Петров | 48000.00 |
+| 7 | Елена Волкова | 52000.00 |
+| 3 | Мария Кузнецова | 55000.00 |
+| 6 | Дмитрий Орлов | 58000.00 |
 
 ### Вывод
 
@@ -781,3 +785,73 @@ SELECT AVG(Salary) AS AvgSalary FROM Employees;
 SQL Server вернёт ошибку «Subquery returned more than 1 value». Для сравнения с максимумом
 удобно использовать `= (SELECT MAX(...))`, для сравнения со средним — `> (SELECT AVG(...))`.
 Альтернатива — `WHERE Salary > ALL (SELECT ...)` или оконные функции, но подзапрос читается проще.
+
+## Task 13 — Скалярные подзапросы в SELECT
+
+### SQL
+
+```sql
+SELECT
+    e.EmployeeName,
+    e.Salary,
+    e.DepartmentId,
+    (
+        SELECT AVG(e2.Salary)
+        FROM Employees e2
+        WHERE e2.DepartmentId = e.DepartmentId
+    ) AS AvgSalaryByDept,
+    ROUND(
+        e.Salary - (
+            SELECT AVG(e2.Salary)
+            FROM Employees e2
+            WHERE e2.DepartmentId = e.DepartmentId
+        ),
+        2
+    ) AS DiffFromAvg
+FROM Employees e
+ORDER BY e.DepartmentId, e.EmployeeName;
+```
+
+### Запрос
+
+```sql
+-- Проверка: средняя зарплата по каждому отделу (для сверки)
+SELECT DepartmentId, AVG(Salary) AS AvgSalary
+FROM Employees
+GROUP BY DepartmentId
+ORDER BY DepartmentId;
+```
+
+### Результат
+
+| EmployeeName | Salary | DepartmentId | AvgSalaryByDept | DiffFromAvg |
+|---|---|---|---|---|
+| Анна Иванова | 65000.00 | 1 | 60000.00 | 5000.00 |
+| Иван Петров | 48000.00 | 1 | 60000.00 | -12000.00 |
+| Мария Кузнецова | 55000.00 | 1 | 60000.00 | -5000.00 |
+| Пётр Сидоров | 72000.00 | 1 | 60000.00 | 12000.00 |
+| Дмитрий Орлов | 58000.00 | 2 | 57000.00 | 1000.00 |
+| Елена Волкова | 52000.00 | 2 | 57000.00 | -5000.00 |
+| Ольга Смирнова | 61000.00 | 2 | 57000.00 | 4000.00 |
+| Наталья Соколова | 43000.00 | 3 | 44000.00 | -1000.00 |
+| Сергей Морозов | 45000.00 | 3 | 44000.00 | 1000.00 |
+| Алексей Лебедев | 90000.00 | 4 | 90000.00 | 0.00 |
+
+Проверочный запрос по отделам:
+
+| DepartmentId | AvgSalary |
+|---|---|
+| 1 | 60000.00 |
+| 2 | 57000.00 |
+| 3 | 44000.00 |
+| 4 | 90000.00 |
+
+### Вывод
+
+Скалярный подзапрос в `SELECT` вычисляется для каждой строки внешнего запроса и возвращает
+одно значение. Здесь подзапрос коррелированный: он ссылается на `e.DepartmentId` из внешнего
+запроса, поэтому средняя зарплата считается по отделу конкретного сотрудника. Важно, чтобы
+подзапрос возвращал ровно одну строку и одно значение — иначе SQL Server вернёт ошибку
+(«Subquery returned more than 1 value»). `AVG` всегда возвращает одно значение, поэтому
+подзапрос безопасен. Альтернатива — оконная функция `AVG(Salary) OVER (PARTITION BY DepartmentId)`
+(см. задание 24), она обычно эффективнее, так как не выполняет подзапрос для каждой строки.
