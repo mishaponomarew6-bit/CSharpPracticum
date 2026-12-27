@@ -376,3 +376,49 @@ FROM Employees;
 `COUNT(CASE WHEN ... THEN 1 END)` — удобный способ посчитать строки по условию без отдельного запроса;
 `NULL` в `ELSE` не учитывается `COUNT`, поэтому условие работает корректно.
 Ручная проверка: 10 сотрудников, сумма 584000, средняя 58400 — совпадает.
+## Task 06 — GROUP BY: статистика по отделам
+
+### SQL
+
+```sql
+SELECT
+    DepartmentId,
+    COUNT(*)              AS EmployeeCount,
+    AVG(Salary)           AS AvgSalary,
+    SUM(Salary)           AS TotalSalary
+FROM Employees
+GROUP BY DepartmentId
+ORDER BY AvgSalary DESC;
+```
+
+### Запрос
+
+```sql
+SELECT
+    d.DepartmentId,
+    d.DepartmentName,
+    COUNT(e.EmployeeId)   AS EmployeeCount,
+    AVG(e.Salary)         AS AvgSalary,
+    SUM(e.Salary)         AS TotalSalary
+FROM Departments d
+LEFT JOIN Employees e ON e.DepartmentId = d.DepartmentId
+GROUP BY d.DepartmentId, d.DepartmentName
+ORDER BY AvgSalary DESC;
+```
+
+### Результат
+
+| DepartmentId | DepartmentName | EmployeeCount | AvgSalary | TotalSalary |
+|---|---|---|---|---|
+| 1 | Разработка | 4 | 60000.00 | 240000.00 |
+| 4 | Менеджмент | 1 | 90000.00 | 90000.00 |
+| 2 | Аналитика | 3 | 57000.00 | 171000.00 |
+| 3 | Тестирование | 2 | 44000.00 | 88000.00 |
+
+### Вывод
+
+`GROUP BY DepartmentId` даёт одну строку на отдел с агрегатами `COUNT`, `AVG`, `SUM`.
+Сортировка `ORDER BY AvgSalary DESC` ставит отделы по убыванию средней зарплаты.
+Вариант с `LEFT JOIN` и `COUNT(e.EmployeeId)` (вместо `COUNT(*)`) корректно обрабатывает
+отдел без сотрудников — вернёт `0`, а не потеряет строку. `AVG` для пустого отдела вернёт `NULL` —
+это ожидаемое поведение, при необходимости можно обернуть в `ISNULL(AVG(e.Salary), 0)`.
