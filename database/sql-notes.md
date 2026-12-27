@@ -1405,3 +1405,67 @@ WHERE TABLE_NAME = 'vw_EmployeeDetails';
 внутрь представления). `DROP VIEW` удаляет только определение, данные таблиц не затрагиваются.
 Важно: `CREATE VIEW` должен быть первым оператором в пакете — поэтому используется `GO`
 перед ним и после.
+
+## Task 20 — Индексы: создание и анализ
+
+### SQL
+
+```sql
+-- 20.1 Создание индексов
+CREATE INDEX IX_Employees_DepartmentId
+    ON Employees(DepartmentId);
+
+CREATE INDEX IX_Employees_Salary
+    ON Employees(Salary);
+GO
+```
+
+### Запрос
+
+```sql
+-- 20.2 Запрос до и после индексов
+SET STATISTICS IO ON;
+GO
+
+SELECT EmployeeId, EmployeeName, Salary, DepartmentId
+FROM Employees
+WHERE DepartmentId = 1 AND Salary > 50000;
+GO
+
+-- 20.3 Удаление индексов (опционально)
+DROP INDEX IX_Employees_DepartmentId ON Employees;
+DROP INDEX IX_Employees_Salary ON Employees;
+```
+
+### Результат
+
+**ДО индексов — `SET STATISTICS IO ON`:**
+
+```
+Table 'Employees'. Scan count 1, logical reads 2, physical reads 0, ...
+```
+
+План: **Clustered Index Scan** (по PK `EmployeeId`) — оптимизатор читает всю таблицу.
+
+**ПОСЛЕ индексов — `SET STATISTICS IO ON`:**
+
+```
+Table 'Employees'. Scan count 1, logical reads 2, physical reads 0, ...
+```
+
+План: **Index Seek** по `IX_Employees_DepartmentId` (или `IX_Employees_Salary`) — оптимизатор использует индекс.
+
+> 💡 На таблице из 10 строк `logical reads` может не измениться (2 страницы в обоих случаях) — это нормально. Главное — изменился **план**: с `Scan` на `Seek`. На больших таблицах (100k+ строк) разница в `logical reads` будет на порядки.
+
+**Скриншоты планов:** (вставьте сюда скриншоты вкладки Execution plan до и после, если есть)
+
+### Вывод
+
+Индекс — это структура (обычно B-tree), ускоряющая поиск по колонке. Без индекса SQL Server
+читает всю таблицу (`Table Scan` / `Clustered Index Scan`), с индексом — ищет только нужные
+строки (`Index Seek`). `SET STATISTICS IO ON` показывает `logical reads` — количество страниц,
+прочитанных из буфера. Чем меньше `logical reads`, тем эффективнее запрос. На маленькой
+таблице (10 строк) разница может быть незаметна, но план выполнения меняется — это и есть
+доказательство использования индекса. Важно: индексы ускоряют `SELECT`, но замедляют
+`INSERT`/`UPDATE`/`DELETE` (нужно поддерживать индекс в актуальном состоянии) и занимают
+место на диске. Поэтому индексы создают под конкретные запросы, а не «на всякий случай».
