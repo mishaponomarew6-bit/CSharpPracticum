@@ -612,3 +612,57 @@ ORDER BY e.EmployeeId;
 Если для сотрудника нет ни одного назначения, колонки правой таблицы заполняются `NULL`.
 Условие `ep.EmployeeId IS NULL` отфильтровывает только тех, у кого совпадений не было.
 Альтернатива — `NOT EXISTS` (см. задание 14), результат тот же.
+
+## Task 10 — Множественный JOIN: сотрудники, отделы, проекты
+
+### SQL
+
+```sql
+SELECT
+    e.EmployeeName,
+    d.DepartmentName,
+    p.ProjectName,
+    ep.Hours
+FROM Employees e
+JOIN Departments d       ON d.DepartmentId = e.DepartmentId
+JOIN EmployeeProjects ep ON ep.EmployeeId  = e.EmployeeId
+JOIN Projects p          ON p.ProjectId    = ep.ProjectId
+ORDER BY d.DepartmentName, e.EmployeeName, p.ProjectName;
+```
+
+### Запрос
+
+```sql
+-- Проверка: сколько всего назначений
+SELECT COUNT(*) AS AssignmentsCount FROM EmployeeProjects;
+```
+
+### Результат
+
+| EmployeeName | DepartmentName | ProjectName | Hours |
+|---|---|---|---|
+| Ольга Смирнова | Аналитика | Data Warehouse | 110 |
+| Дмитрий Орлов | Аналитика | AI Assistant | 50 |
+| Дмитрий Орлов | Аналитика | Data Warehouse | 70 |
+| Елена Волкова | Аналитика | Mobile App | 95 |
+| Алексей Лебедев | Менеджмент | CRM System | 30 |
+| Алексей Лебедев | Менеджмент | AI Assistant | 200 |
+| Анна Иванова | Разработка | CRM System | 120 |
+| Анна Иванова | Разработка | Data Warehouse | 80 |
+| Мария Кузнецова | Разработка | Mobile App | 100 |
+| Пётр Сидоров | Разработка | AI Assistant | 60 |
+| Пётр Сидоров | Разработка | CRM System | 150 |
+| Иван Петров | Разработка | Legacy Refactor | 40 |
+| Иван Петров | Разработка | Mobile App | 90 |
+| Сергей Морозов | Тестирование | Legacy Refactor | 130 |
+
+Всего назначений: 14 (проверочный запрос).
+
+### Вывод
+
+Множественный `JOIN` соединяет 4 таблицы по цепочке внешних ключей:
+`Employees.DepartmentId → Departments`, `EmployeeProjects.EmployeeId → Employees`,
+`EmployeeProjects.ProjectId → Projects`. Важно использовать `JOIN` (а не `,` в `FROM`),
+иначе легко получить декартово произведение. Сортировка по трём полям даёт читаемый
+отчёт «отдел → сотрудник → проект». Если бы использовали `LEFT JOIN` вместо `INNER`,
+в результат попали бы и сотрудники без проектов — но по условию нужны только назначения.
