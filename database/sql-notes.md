@@ -1862,3 +1862,83 @@ CTE (`WITH ... AS (...)`) — это именованный временный �
 и берёт `TOP 3`. CTE не материализуется (если не указан `MATERIALIZED` в других СУБД) —
 оптимизатор может «встроить» его в основной запрос. По сравнению с подзапросом CTE
 выигрывает в читаемости и переиспользовании, но не в производительности.
+
+## Task 26 — CASE: условная логика в SELECT
+
+### SQL
+
+```sql
+SELECT
+    EmployeeName,
+    Salary,
+    CASE
+        WHEN Salary > 60000 THEN 'High'
+        WHEN Salary BETWEEN 40000 AND 60000 THEN 'Medium'
+        ELSE 'Low'
+    END AS SalaryLevel,
+    HireDate,
+    CASE
+        WHEN HireDate < '2020-01-01' THEN 'Senior'
+        WHEN HireDate BETWEEN '2020-01-01' AND '2022-12-31' THEN 'Mid'
+        ELSE 'Junior'
+    END AS Tenure
+FROM Employees
+ORDER BY Salary DESC;
+```
+
+### Запрос
+
+```sql
+-- Проверка: распределение по категориям
+SELECT
+    CASE
+        WHEN Salary > 60000 THEN 'High'
+        WHEN Salary BETWEEN 40000 AND 60000 THEN 'Medium'
+        ELSE 'Low'
+    END AS SalaryLevel,
+    COUNT(*) AS EmployeeCount
+FROM Employees
+GROUP BY
+    CASE
+        WHEN Salary > 60000 THEN 'High'
+        WHEN Salary BETWEEN 40000 AND 60000 THEN 'Medium'
+        ELSE 'Low'
+    END
+ORDER BY EmployeeCount DESC;
+```
+
+### Результат
+
+**Основной запрос:**
+
+| EmployeeName | Salary | SalaryLevel | HireDate | Tenure |
+|---|---|---|---|---|
+| Алексей Лебедев | 90000.00 | High | 2018-05-25 | Senior |
+| Пётр Сидоров | 72000.00 | High | 2019-07-01 | Senior |
+| Анна Иванова | 65000.00 | High | 2020-03-15 | Mid |
+| Ольга Смирнова | 61000.00 | High | 2020-09-05 | Mid |
+| Дмитрий Орлов | 58000.00 | Medium | 2022-04-18 | Mid |
+| Мария Кузнецова | 55000.00 | Medium | 2021-11-20 | Mid |
+| Елена Волкова | 52000.00 | Medium | 2023-06-01 | Junior |
+| Иван Петров | 48000.00 | Medium | 2023-02-10 | Junior |
+| Сергей Морозов | 45000.00 | Medium | 2021-12-12 | Mid |
+| Наталья Соколова | 43000.00 | Medium | 2024-01-15 | Junior |
+
+**Проверочный запрос — распределение по SalaryLevel:**
+
+| SalaryLevel | EmployeeCount |
+|---|---|
+| Medium | 6 |
+| High | 4 |
+
+(Категория `Low` не встретилась — в данных нет зарплат < 40000.)
+
+### Вывод
+
+`CASE` — это аналог `if/else` в SQL. Условия проверяются сверху вниз, срабатывает первое
+истинное. Важно: порядок `WHEN` имеет значение — если поставить `BETWEEN 40000 AND 60000`
+раньше `> 60000`, то `High` никогда не сработает (потому что `BETWEEN` включает 60000).
+`ELSE` ловит всё, что не попало в `WHEN` — без `ELSE` для таких строк вернулся бы `NULL`.
+В `Tenure` использованы границы дат: `< '2020-01-01'` — Senior, `2020-01-01..2022-12-31` —
+Mid, остальное — Junior. `CASE` можно использовать и в `GROUP BY` (как в проверочном
+запросе), и в `ORDER BY`, и в `WHERE` — это универсальный инструмент условной логики.
