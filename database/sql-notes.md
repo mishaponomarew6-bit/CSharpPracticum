@@ -519,3 +519,54 @@ GO
 ### Вывод
 
 `HAVING` фильтрует уже сгруппированные строки, в отличие от `WHERE`, который фильтрует строки до группировки. В `HAVING` можно использовать агрегаты (`COUNT`, `AVG`, `SUM`), а в `WHERE` — нет. Порядок выполнения: `FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY`. Если попытаться перенести условие на агрегат в `WHERE` (`WHERE COUNT(...) > 2`) — SQL Server вернёт ошибку, потому что агрегаты ещё не посчитаны.
+
+## Task 08 — INNER JOIN: сотрудники и отделы
+
+### SQL
+
+```sql
+SELECT
+    e.EmployeeName,
+    d.DepartmentName,
+    e.Salary
+FROM Employees e
+INNER JOIN Departments d ON d.DepartmentId = e.DepartmentId
+ORDER BY d.DepartmentName ASC, e.Salary DESC;
+```
+
+### Запрос
+
+```sql
+USE PracticeDB;
+GO
+
+SELECT
+    e.EmployeeName,
+    d.DepartmentName,
+    e.Salary
+FROM Employees e
+INNER JOIN Departments d ON d.DepartmentId = e.DepartmentId
+ORDER BY d.DepartmentName ASC, e.Salary DESC;
+```
+
+### Результат
+
+| EmployeeName | DepartmentName | Salary |
+|---|---|---|
+| Ольга Смирнова | Аналитика | 61000.00 |
+| Дмитрий Орлов | Аналитика | 58000.00 |
+| Елена Волкова | Аналитика | 52000.00 |
+| Алексей Лебедев | Менеджмент | 90000.00 |
+| Пётр Сидоров | Разработка | 72000.00 |
+| Анна Иванова | Разработка | 65000.00 |
+| Мария Кузнецова | Разработка | 55000.00 |
+| Иван Петров | Разработка | 48000.00 |
+| Сергей Морозов | Тестирование | 45000.00 |
+| Наталья Соколова | Тестирование | 43000.00 |
+
+### Вывод
+
+`INNER JOIN` возвращает только те строки, для которых есть совпадение в обеих таблицах.
+Так как `Employees.DepartmentId` — обязательный внешний ключ (`NOT NULL`), сотрудников без отдела быть не может,
+поэтому результат совпадает с количеством сотрудников (10 строк). Сортировка по двум ключам:
+сначала по названию отдела (по возрастанию), затем внутри отдела — по зарплате (по убыванию).
