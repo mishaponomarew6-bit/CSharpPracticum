@@ -1032,3 +1032,112 @@ FROM (
 его стоит использовать, когда дубликаты заведомо невозможны или допустимы.
 Важно: количество и типы колонок в обоих `SELECT` должны совпадать, а `ORDER BY`
 применяется ко всему объединённому результату (а не к отдельным частям).
+
+## Task 16 — UPDATE: изменение данных
+
+### SQL
+
+```sql
+-- 16.1 UPDATE: зарплата сотрудников отдела 1 +10%
+UPDATE Employees
+SET Salary = Salary * 1.10
+WHERE DepartmentId = 1;
+
+-- 16.2 UPDATE: зарплата нанятых до 2022 +5000
+UPDATE Employees
+SET Salary = Salary + 5000
+WHERE HireDate < '2022-01-01';
+
+-- 16.3 UPDATE: HireDate одного сотрудника
+UPDATE Employees
+SET HireDate = '2023-03-01'
+WHERE EmployeeId = 4;
+```
+
+### Запрос
+
+```sql
+-- SELECT до и после каждого UPDATE
+
+-- До 16.1
+SELECT EmployeeId, EmployeeName, Salary FROM Employees
+WHERE DepartmentId = 1 ORDER BY EmployeeId;
+
+-- После 16.1
+SELECT EmployeeId, EmployeeName, Salary FROM Employees
+WHERE DepartmentId = 1 ORDER BY EmployeeId;
+
+-- До 16.2
+SELECT EmployeeId, EmployeeName, Salary, HireDate FROM Employees
+WHERE HireDate < '2022-01-01' ORDER BY EmployeeId;
+
+-- После 16.2
+SELECT EmployeeId, EmployeeName, Salary, HireDate FROM Employees
+WHERE HireDate < '2022-01-01' ORDER BY EmployeeId;
+
+-- До 16.3
+SELECT EmployeeId, EmployeeName, HireDate FROM Employees WHERE EmployeeId = 4;
+
+-- После 16.3
+SELECT EmployeeId, EmployeeName, HireDate FROM Employees WHERE EmployeeId = 4;
+```
+
+### Результат
+
+**16.1 — отдел 1 до UPDATE:**
+
+| EmployeeId | EmployeeName | Salary |
+|---|---|---|
+| 1 | Анна Иванова | 65000.00 |
+| 2 | Пётр Сидоров | 72000.00 |
+| 3 | Мария Кузнецова | 55000.00 |
+| 4 | Иван Петров | 48000.00 |
+
+**16.1 — отдел 1 после UPDATE (+10%):**
+
+| EmployeeId | EmployeeName | Salary |
+|---|---|---|
+| 1 | Анна Иванова | 71500.00 |
+| 2 | Пётр Сидоров | 79200.00 |
+| 3 | Мария Кузнецова | 60500.00 |
+| 4 | Иван Петров | 52800.00 |
+
+**16.2 — нанятые до 2022 до UPDATE:**
+
+| EmployeeId | EmployeeName | Salary | HireDate |
+|---|---|---|---|
+| 1 | Анна Иванова | 71500.00 | 2020-03-15 |
+| 2 | Пётр Сидоров | 79200.00 | 2019-07-01 |
+| 5 | Ольга Смирнова | 61000.00 | 2020-09-05 |
+| 8 | Сергей Морозов | 45000.00 | 2021-12-12 |
+| 10 | Алексей Лебедев | 90000.00 | 2018-05-25 |
+
+(Мария Кузнецова, 2021-11-20, тоже попадает — 60500.00)
+
+**16.2 — после UPDATE (+5000):**
+
+| EmployeeId | EmployeeName | Salary | HireDate |
+|---|---|---|---|
+| 1 | Анна Иванова | 76500.00 | 2020-03-15 |
+| 2 | Пётр Сидоров | 84200.00 | 2019-07-01 |
+| 3 | Мария Кузнецова | 65500.00 | 2021-11-20 |
+| 5 | Ольга Смирнова | 66000.00 | 2020-09-05 |
+| 8 | Сергей Морозов | 50000.00 | 2021-12-12 |
+| 10 | Алексей Лебедев | 95000.00 | 2018-05-25 |
+
+**16.3 — HireDate сотрудника 4:**
+
+| EmployeeId | EmployeeName | HireDate |
+|---|---|---|
+| 4 (до) | Иван Петров | 2023-02-10 |
+| 4 (после) | Иван Петров | 2023-03-01 |
+
+### Вывод
+
+`UPDATE` меняет строки, удовлетворяющие `WHERE`. Без `WHERE` обновилась бы вся таблица —
+поэтому всегда сначала делаем `SELECT` с тем же условием, чтобы убедиться, что затрагиваем
+именно нужные строки. В 16.1 и 16.2 использованы арифметические операции прямо в `SET`
+(`Salary * 1.10`, `Salary + 5000`). Обратите внимание: 16.1 и 16.2 пересекаются —
+сотрудники отдела 1, нанятые до 2022, получили и +10%, и +5000 (порядок важен).
+После выполнения задания данные изменены — для следующих заданий (17+) при необходимости
+перезапустите `init.sql`.
