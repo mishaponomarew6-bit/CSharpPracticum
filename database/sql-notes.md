@@ -2082,3 +2082,106 @@ public static async Task RunAsync()
 гарантирует, что `SqlConnection`, `SqlCommand` и `SqlDataReader` будут освобождены даже при
 исключении. Важно: `SqlDataReader` должен быть закрыт (или освобождён) до повторного
 использования соединения — `await using` это гарантирует.
+## Task 29 — C# + SQL: параметризованный INSERT
+
+### SQL
+
+```sql
+INSERT INTO Employees (EmployeeName, Salary, HireDate, DepartmentId)
+VALUES (@name, @salary, @hireDate, @deptId);
+SELECT SCOPE_IDENTITY();
+
+SELECT EmployeeId, EmployeeName, Salary, HireDate, DepartmentId
+FROM Employees
+WHERE EmployeeId = @id;
+```
+
+### Запрос
+
+```csharp
+// CSharpPracticum.DbClient/Task29.cs
+public static async Task AddEmployeeAsync(
+    string connectionString,
+    string name,
+    decimal salary,
+    int departmentId)
+{
+    const string insertSql = @"
+INSERT INTO Employees (EmployeeName, Salary, HireDate, DepartmentId)
+VALUES (@name, @salary, @hireDate, @deptId);
+SELECT SCOPE_IDENTITY();";
+
+    try
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        await using var insertCommand = new SqlCommand(insertSql, connection);
+        insertCommand.Parameters.AddWithValue("@name", name);
+        insertCommand.Parameters.AddWithValue("@salary", salary);
+        insertCommand.Parameters.AddWithValue("@hireDate", DateTime.Today);
+        insertCommand.Parameters.AddWithValue("@deptId", departmentId);
+
+        object? newIdObj = await insertCommand.ExecuteScalarAsync();
+        int newId = Convert.ToInt32(newIdObj);
+
+        Console.WriteLine($"Вставлен сотрудник: {name}, Salary = {salary}, DepartmentId = {departmentId}, NewId = {newId}");
+
+        const string selectSql = @"
+SELECT EmployeeId, EmployeeName, Salary, HireDate, DepartmentId
+FROM Employees
+WHERE EmployeeId = @id;";
+
+        await using var selectCommand = new SqlCommand(selectSql, connection);
+        selectCommand.Parameters.AddWithValue("@id", newId);
+
+        await using SqlDataReader reader = await selectCommand.ExecuteReaderAsync();
+        if (await reader.ReadAsync())
+        {
+            Console.WriteLine(
+                $"  Подтверждение: EmployeeId={reader.GetInt32(0)}, " +
+                $"Name={reader.GetString(1)}, " +
+                $"Salary={reader.GetDecimal(2)}, " +
+                $"HireDate={reader.GetDateTime(3):yyyy-MM-dd}, " +
+                $"DepartmentId={reader.GetInt32(4)}");
+        }
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine($"Ошибка SQL при вставке «{name}»: {ex.Message}");
+        Console.WriteLine($"  Код ошибки: {ex.Number}");
+        if (ex.Number == 547)
+        {
+            Console.WriteLine("  (Это нарушение внешнего ключа — DepartmentId не существует.)");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Ошибка: {ex.Message}");
+    }
+}
+```
+
+### Результат
+
+```
+Вставлен сотрудник: Тестовый Сотрудник, Salary = 55000, DepartmentId = 1, NewId = 11
+  Подтверждение: EmployeeId=11, Name=Тестовый Сотрудник, Salary=55000, HireDate=2026-12-27, DepartmentId=1
+Ошибка SQL при вставке «Плохой Сотрудник»: The INSERT statement conflicted with the FOREIGN KEY constraint "FK_Employees_Departments". ...
+  Код ошибки: 547
+  (Это нарушение внешнего ключа — DepartmentId не существует.)
+```
+
+### Вывод
+
+Параметризованный запрос — единственный безопасный способ передать пользовательские данные
+в SQL. Параметры (`@name`, `@salary`, `@deptId`) передаются отдельно от текста запроса,
+поэтому SQL-инъекция невозможна: даже если в `name` будет `'; DROP TABLE Employees; --`,
+SQL Server воспримет это как строку-значение, а не как код. Конкатенация строк
+(`"INSERT ... VALUES ('" + name + "')"`) — классическая уязвимость, так делать нельзя.
+`AddWithValue` — простой способ, но в продакшене лучше явно указывать тип
+(`Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = name`) — это точнее по типам
+и избегает неявных преобразований. `SCOPE_IDENTITY()` возвращает ID только что вставленной
+строки в текущей области — это надёжнее, чем `@@IDENTITY` (который может вернуть ID из
+триггера). `SqlException.Number == 547` — нарушение FK; такие ошибки нужно обрабатывать
+и показывать пользователю понятное сообщение.
