@@ -73,7 +73,9 @@ Employees
 Projects
 Также проверены внешние ключи:
 
+
 | ForeignKeyName | ParentTable | ReferencedTable |
+|---|---|---|
 | FK_Employees_Departments | Employees | Departments |
 | FK_Employees_Manager | Employees | Employees |
 | FK_EP_Employees | EmployeeProjects | Employees |
@@ -103,6 +105,7 @@ SELECT 'EmployeeProjects',COUNT(*) FROM EmployeeProjects;
 ### Результат
 
 | TableName | RowCount |
+|---|---|
 | Departments | 4 |
 | Employees | 10 |
 | Projects | 5 |
@@ -187,6 +190,7 @@ ORDER BY Salary;
 1. Salary > 50000 — 7 строк (пример):
 
 | EmployeeId | EmployeeName | Salary |
+|---|---|---|
 | 10 | Алексей Лебедев | 90000.00 |
 | 2 | Пётр Сидоров | 72000.00 |
 | 1 | Анна Иванова | 65000.00 |
@@ -198,18 +202,21 @@ ORDER BY Salary;
 2. YEAR(HireDate) = 2023 — 2 строки:
 
 | EmployeeId | EmployeeName | HireDate |
+|---|---|---|
 | 4 | Иван Петров | 2023-02-10 |
 | 7 | Елена Волкова | 2023-06-01 |
 
 3. LIKE N'А%' — 2 строки:
 
 | EmployeeId | EmployeeName |
+|---|---|
 | 10 | Алексей Лебедев |
-1 | Анна Иванова
+| 1 | Анна Иванова | 
 
 4. DepartmentId = 2 — 3 строки:
 
-EmployeeId | EmployeeName | DepartmentId
+| EmployeeId | EmployeeName | DepartmentId |
+|---|---|---|
 | 6 | Дмитрий Орлов | 2 |
 | 7 | Елена Волкова | 2 |
 | 5 | Ольга Смирнова | 2 |
@@ -217,6 +224,7 @@ EmployeeId | EmployeeName | DepartmentId
 5. BETWEEN 40000 AND 60000 — 6 строк:
 
 | EmployeeId | EmployeeName | Salary |
+|---|---|---|
 | 9 | Наталья Соколова | 43000.00 |
 | 8 | Сергей Морозов | 45000.00 |
 | 4 | Иван Петров | 48000.00 |
@@ -855,3 +863,79 @@ ORDER BY DepartmentId;
 («Subquery returned more than 1 value»). `AVG` всегда возвращает одно значение, поэтому
 подзапрос безопасен. Альтернатива — оконная функция `AVG(Salary) OVER (PARTITION BY DepartmentId)`
 (см. задание 24), она обычно эффективнее, так как не выполняет подзапрос для каждой строки.
+
+## Task 14 — EXISTS / NOT EXISTS
+
+### SQL
+
+```sql
+-- 14.1 Сотрудники, у которых есть хотя бы один проект
+SELECT
+    e.EmployeeId,
+    e.EmployeeName
+FROM Employees e
+WHERE EXISTS (
+    SELECT 1
+    FROM EmployeeProjects ep
+    WHERE ep.EmployeeId = e.EmployeeId
+)
+ORDER BY e.EmployeeId;
+
+-- 14.2 Сотрудники, у которых нет проектов
+SELECT
+    e.EmployeeId,
+    e.EmployeeName
+FROM Employees e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM EmployeeProjects ep
+    WHERE ep.EmployeeId = e.EmployeeId
+)
+ORDER BY e.EmployeeId;
+```
+
+### Запрос
+
+```sql
+-- 14.3 Сверка с LEFT JOIN (аналог задания 9)
+SELECT e.EmployeeId, e.EmployeeName
+FROM Employees e
+LEFT JOIN EmployeeProjects ep ON ep.EmployeeId = e.EmployeeId
+WHERE ep.EmployeeId IS NULL
+ORDER BY e.EmployeeId;
+```
+
+### Результат
+
+**14.1** — сотрудники с проектами (8 строк):
+
+| EmployeeId | EmployeeName |
+|---|---|
+| 1 | Анна Иванова |
+| 2 | Пётр Сидоров |
+| 3 | Мария Кузнецова |
+| 4 | Иван Петров |
+| 5 | Ольга Смирнова |
+| 6 | Дмитрий Орлов |
+| 7 | Елена Волкова |
+| 10 | Алексей Лебедев |
+
+**14.2** — сотрудники без проектов (2 строки):
+
+| EmployeeId | EmployeeName |
+|---|---|
+| 8 | Сергей Морозов |
+| 9 | Наталья Соколова |
+
+**14.3** — сверка через `LEFT JOIN`: результат совпадает с 14.2
+(Сергей Морозов, Наталья Соколова).
+
+### Вывод
+
+`EXISTS` проверяет наличие хотя бы одной строки в коррелированном подзапросе и
+возвращает `TRUE`/`FALSE`, не возвращая сами данные. В отличие от `IN`, `EXISTS`
+корректно работает с `NULL` и обычно эффективнее: SQL Server может остановиться
+на первой найденной строке. `NOT EXISTS` — безопасная альтернатива `NOT IN`
+(который ломается, если в подзапросе есть `NULL`). Оба запроса — без `JOIN`,
+только коррелированные подзапросы, как требует задание. Результаты совпадают
+с `LEFT JOIN`-версией из задания 9, что подтверждает корректность.
