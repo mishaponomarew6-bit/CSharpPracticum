@@ -939,3 +939,96 @@ ORDER BY e.EmployeeId;
 (который ломается, если в подзапросе есть `NULL`). Оба запроса — без `JOIN`,
 только коррелированные подзапросы, как требует задание. Результаты совпадают
 с `LEFT JOIN`-версией из задания 9, что подтверждает корректность.
+## Task 15 — UNION / UNION ALL
+
+### SQL
+
+```sql
+-- 15.1 UNION — уникальные строки
+SELECT EmployeeId, EmployeeName, Salary, HireDate
+FROM Employees
+WHERE Salary > 60000
+UNION
+SELECT EmployeeId, EmployeeName, Salary, HireDate
+FROM Employees
+WHERE HireDate < '2022-01-01'
+ORDER BY EmployeeId;
+
+-- 15.2 UNION ALL — с дубликатами
+SELECT EmployeeId, EmployeeName, Salary, HireDate
+FROM Employees
+WHERE Salary > 60000
+UNION ALL
+SELECT EmployeeId, EmployeeName, Salary, HireDate
+FROM Employees
+WHERE HireDate < '2022-01-01'
+ORDER BY EmployeeId;
+```
+
+### Запрос
+
+```sql
+-- 15.3 Сравнение количества строк
+SELECT 'UNION'     AS OperatorName, COUNT(*) AS RowCount
+FROM (
+    SELECT EmployeeId, EmployeeName, Salary, HireDate
+    FROM Employees WHERE Salary > 60000
+    UNION
+    SELECT EmployeeId, EmployeeName, Salary, HireDate
+    FROM Employees WHERE HireDate < '2022-01-01'
+) u
+UNION ALL
+SELECT 'UNION ALL' AS OperatorName, COUNT(*) AS RowCount
+FROM (
+    SELECT EmployeeId, EmployeeName, Salary, HireDate
+    FROM Employees WHERE Salary > 60000
+    UNION ALL
+    SELECT EmployeeId, EmployeeName, Salary, HireDate
+    FROM Employees WHERE HireDate < '2022-01-01'
+) ua;
+```
+
+### Результат
+
+**15.1 UNION** — 6 уникальных строк:
+
+| EmployeeId | EmployeeName | Salary | HireDate |
+|---|---|---|---|
+| 1 | Анна Иванова | 65000.00 | 2020-03-15 |
+| 2 | Пётр Сидоров | 72000.00 | 2019-07-01 |
+| 3 | Мария Кузнецова | 55000.00 | 2021-11-20 |
+| 5 | Ольга Смирнова | 61000.00 | 2020-09-05 |
+| 8 | Сергей Морозов | 45000.00 | 2021-12-12 |
+| 10 | Алексей Лебедев | 90000.00 | 2018-05-25 |
+
+**15.2 UNION ALL** — 10 строк (4 общих сотрудника продублированы):
+
+| EmployeeId | EmployeeName | Salary | HireDate |
+|---|---|---|---|
+| 1 | Анна Иванова | 65000.00 | 2020-03-15 |
+| 1 | Анна Иванова | 65000.00 | 2020-03-15 |
+| 2 | Пётр Сидоров | 72000.00 | 2019-07-01 |
+| 2 | Пётр Сидоров | 72000.00 | 2019-07-01 |
+| 3 | Мария Кузнецова | 55000.00 | 2021-11-20 |
+| 5 | Ольга Смирнова | 61000.00 | 2020-09-05 |
+| 5 | Ольга Смирнова | 61000.00 | 2020-09-05 |
+| 8 | Сергей Морозов | 45000.00 | 2021-12-12 |
+| 10 | Алексей Лебедев | 90000.00 | 2018-05-25 |
+| 10 | Алексей Лебедев | 90000.00 | 2018-05-25 |
+
+**15.3 Сравнение количества строк:**
+
+| OperatorName | RowCount |
+|---|---|
+| UNION | 6 |
+| UNION ALL | 10 |
+
+### Вывод
+
+`UNION` удаляет дубликаты (как `DISTINCT` по всем колонкам), `UNION ALL` — нет.
+В нашем случае 4 сотрудника попали в оба условия (зарплата > 60000 и наняты до 2022),
+поэтому `UNION ALL` вернул 10 строк (4 + 6), а `UNION` — 6 (10 − 4 дубликата).
+`UNION ALL` быстрее, так как не требует сортировки/хеширования для удаления дубликатов —
+его стоит использовать, когда дубликаты заведомо невозможны или допустимы.
+Важно: количество и типы колонок в обоих `SELECT` должны совпадать, а `ORDER BY`
+применяется ко всему объединённому результату (а не к отдельным частям).
