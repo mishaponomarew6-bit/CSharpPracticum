@@ -1469,3 +1469,85 @@ Table 'Employees'. Scan count 1, logical reads 2, physical reads 0, ...
 доказательство использования индекса. Важно: индексы ускоряют `SELECT`, но замедляют
 `INSERT`/`UPDATE`/`DELETE` (нужно поддерживать индекс в актуальном состоянии) и занимают
 место на диске. Поэтому индексы создают под конкретные запросы, а не «на всякий случай».
+
+## Task 21 — Хранимые процедуры
+
+### SQL
+
+```sql
+-- 21.1 Процедура: сотрудники отдела
+CREATE OR ALTER PROCEDURE sp_GetEmployeesByDepartment
+    @DeptId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        EmployeeId,
+        EmployeeName,
+        Salary,
+        HireDate
+    FROM Employees
+    WHERE DepartmentId = @DeptId
+    ORDER BY EmployeeName;
+END;
+GO
+
+-- 21.2 Процедура с OUTPUT-параметром: средняя зарплата отдела
+CREATE OR ALTER PROCEDURE sp_GetAverageSalaryByDepartment
+    @DeptId INT,
+    @AvgSalary DECIMAL(10,2) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT @AvgSalary = AVG(Salary)
+    FROM Employees
+    WHERE DepartmentId = @DeptId;
+END;
+GO
+```
+
+### Запрос
+
+```sql
+-- 21.3 Вызов процедуры
+EXEC sp_GetEmployeesByDepartment @DeptId = 1;
+
+-- 21.4 Вызов процедуры с OUTPUT-параметром
+DECLARE @avg DECIMAL(10,2);
+
+EXEC sp_GetAverageSalaryByDepartment
+    @DeptId = 1,
+    @AvgSalary = @avg OUTPUT;
+
+SELECT @avg AS AvgSalaryDept1;
+```
+
+### Результат
+
+**21.3 — `EXEC sp_GetEmployeesByDepartment @DeptId = 1`:**
+
+| EmployeeId | EmployeeName | Salary | HireDate |
+|---|---|---|---|
+| 1 | Анна Иванова | 65000.00 | 2020-03-15 |
+| 4 | Иван Петров | 48000.00 | 2023-02-10 |
+| 3 | Мария Кузнецова | 55000.00 | 2021-11-20 |
+| 2 | Пётр Сидоров | 72000.00 | 2019-07-01 |
+
+**21.4 — `EXEC sp_GetAverageSalaryByDepartment @DeptId = 1`:**
+
+| AvgSalaryDept1 |
+|---|
+| 60000.00 |
+
+### Вывод
+
+Хранимая процедура — это сохранённый набор SQL-команд, который выполняется на сервере.
+Плюсы: инкапсуляция логики (клиент вызывает `EXEC sp_...` вместо длинного запроса),
+параметризация (защита от SQL-инъекций), переиспользование, возможность дать права на
+процедуру без прав на таблицы. `OUTPUT`-параметр позволяет вернуть скалярное значение
+(например, `AVG`) через переменную — это удобно, когда нужно получить одно число, а не
+результат-таблицу. `SET NOCOUNT ON` убирает сообщение «(N rows affected)» из вывода —
+полезно, чтобы не засорять результат. `CREATE OR ALTER` (SQL Server 2016+) позволяет
+пересоздавать процедуру без предварительного `DROP`.
