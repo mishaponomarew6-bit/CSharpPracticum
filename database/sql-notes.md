@@ -1644,3 +1644,77 @@ ORDER BY Salary DESC;
 объёмах (вызываются для каждой строки), табличные (особенно inline-TVF, как здесь) —
 оптимизируются как обычный запрос. Важно: имя функции нужно квалифицировать схемой
 (`dbo.fn_...`), иначе SQL Server может не найти её.
+
+## Task 23 — Оконные функции: ROW_NUMBER, RANK, DENSE_RANK
+
+### SQL
+
+```sql
+-- 23.1 Основной запрос с тремя рангами
+SELECT
+    EmployeeName,
+    DepartmentId,
+    Salary,
+    ROW_NUMBER()  OVER (ORDER BY Salary DESC) AS RowNum,
+    RANK()        OVER (PARTITION BY DepartmentId ORDER BY Salary DESC) AS RankInDept,
+    DENSE_RANK()  OVER (PARTITION BY DepartmentId ORDER BY Salary DESC) AS DenseRankInDept
+FROM Employees
+ORDER BY DepartmentId, Salary DESC;
+```
+
+### Запрос
+
+```sql
+-- 23.2 Демонстрация разницы RANK vs DENSE_RANK при равных зарплатах
+DECLARE @t TABLE (Name NVARCHAR(50), Dept INT, Salary DECIMAL(10,2));
+INSERT INTO @t VALUES
+    (N'A', 1, 100),
+    (N'B', 1, 100),
+    (N'C', 1, 90),
+    (N'D', 1, 80);
+
+SELECT
+    Name,
+    Salary,
+    RANK()       OVER (PARTITION BY Dept ORDER BY Salary DESC) AS RankVal,
+    DENSE_RANK() OVER (PARTITION BY Dept ORDER BY Salary DESC) AS DenseRankVal
+FROM @t
+ORDER BY Salary DESC;
+```
+
+### Результат
+
+**23.1 — ранги сотрудников:**
+
+| EmployeeName | DepartmentId | Salary | RowNum | RankInDept | DenseRankInDept |
+|---|---|---|---|---|---|
+| Пётр Сидоров | 1 | 72000.00 | 2 | 1 | 1 |
+| Анна Иванова | 1 | 65000.00 | 4 | 2 | 2 |
+| Мария Кузнецова | 1 | 55000.00 | 6 | 3 | 3 |
+| Иван Петров | 1 | 48000.00 | 8 | 4 | 4 |
+| Ольга Смирнова | 2 | 61000.00 | 5 | 1 | 1 |
+| Дмитрий Орлов | 2 | 58000.00 | 7 | 2 | 2 |
+| Елена Волкова | 2 | 52000.00 | 9 | 3 | 3 |
+| Сергей Морозов | 3 | 45000.00 | 10 | 1 | 1 |
+| Наталья Соколова | 3 | 43000.00 | 11 | 2 | 2 |
+| Алексей Лебедев | 4 | 90000.00 | 1 | 1 | 1 |
+
+**23.2 — разница RANK vs DENSE_RANK при равных зарплатах:**
+
+| Name | Salary | RankVal | DenseRankVal |
+|---|---|---|---|
+| A | 100.00 | 1 | 1 |
+| B | 100.00 | 1 | 1 |
+| C | 90.00 | 3 | 2 |
+| D | 80.00 | 4 | 3 |
+
+### Вывод
+
+Оконные функции вычисляют значение по «окну» строк, не сворачивая результат в одну строку
+(в отличие от `GROUP BY`). `ROW_NUMBER()` всегда даёт уникальный последовательный номер
+(1, 2, 3, ...) — даже при равных значениях. `RANK()` при равных значениях даёт одинаковый
+ранг, но пропускает следующий (1, 1, 3, 4). `DENSE_RANK()` — одинаковый ранг без пропусков
+(1, 1, 2, 3). `PARTITION BY DepartmentId` разбивает окно на отделы — ранги считаются внутри
+каждого отдела заново. В исходных данных равных зарплат внутри отдела нет, поэтому `RANK`
+и `DENSE_RANK` совпадают; разница видна на демо-таблице 23.2. `ROW_NUMBER` без `PARTITION BY`
+даёт сквозной рейтинг по всем сотрудникам.
