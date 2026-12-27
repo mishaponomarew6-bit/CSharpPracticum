@@ -1141,3 +1141,92 @@ SELECT EmployeeId, EmployeeName, HireDate FROM Employees WHERE EmployeeId = 4;
 сотрудники отдела 1, нанятые до 2022, получили и +10%, и +5000 (порядок важен).
 После выполнения задания данные изменены — для следующих заданий (17+) при необходимости
 перезапустите `init.sql`.
+
+## Task 17 — DELETE: удаление данных
+
+### SQL
+
+```sql
+-- 17.1 Удалить назначения с Hours = 0 (если есть)
+DELETE FROM EmployeeProjects
+WHERE Hours = 0;
+
+-- 17.2 Удалить сотрудника по EmployeeId (предварительно удалив назначения)
+DELETE FROM EmployeeProjects
+WHERE EmployeeId = 4;
+
+DELETE FROM Employees
+WHERE EmployeeId = 4;
+
+-- 17.3 DELETE без WHERE на тестовой копии таблицы
+SELECT * INTO EmployeeProjects_Backup FROM EmployeeProjects;
+DELETE FROM EmployeeProjects_Backup;
+DROP TABLE EmployeeProjects_Backup;
+```
+
+### Запрос
+
+```sql
+-- SELECT до и после каждого DELETE
+
+-- До 17.1
+SELECT EmployeeId, ProjectId, Hours FROM EmployeeProjects WHERE Hours = 0;
+SELECT COUNT(*) AS BeforeCount FROM EmployeeProjects;
+
+-- После 17.1
+SELECT COUNT(*) AS AfterCount FROM EmployeeProjects;
+
+-- До 17.2
+SELECT EmployeeId, EmployeeName FROM Employees WHERE EmployeeId = 4;
+SELECT EmployeeId, ProjectId, Hours FROM EmployeeProjects WHERE EmployeeId = 4;
+
+-- После 17.2
+SELECT COUNT(*) AS EmployeesCount FROM Employees;
+SELECT COUNT(*) AS AssignmentsCount FROM EmployeeProjects;
+
+-- 17.3
+SELECT * INTO EmployeeProjects_Backup FROM EmployeeProjects;
+DELETE FROM EmployeeProjects_Backup;
+SELECT COUNT(*) AS BackupCountAfterDelete FROM EmployeeProjects_Backup;
+DROP TABLE EmployeeProjects_Backup;
+```
+
+### Результат
+
+**17.1 — назначения с Hours = 0:**
+
+| EmployeeId | ProjectId | Hours |
+|---|---|---|
+| (пусто) | | |
+
+`BeforeCount = 14`, `AfterCount = 14` — в `init.sql` нет записей с `Hours = 0`, `DELETE` удалил 0 строк. Условие «если есть» выполнено корректно.
+
+**17.2 — сотрудник 4 до DELETE:**
+
+| EmployeeId | EmployeeName |
+|---|---|
+| 4 | Иван Петров |
+
+Назначения сотрудника 4:
+
+| EmployeeId | ProjectId | Hours |
+|---|---|---|
+| 4 | 2 | 90 |
+| 4 | 5 | 40 |
+
+После удаления назначений и сотрудника:
+`EmployeesCount = 9`, `AssignmentsCount = 12`.
+
+**17.3 — DELETE без WHERE на копии:**
+
+`BackupCountAfterDelete = 0` — вся тестовая таблица очищена. Основная `EmployeeProjects` не затронута.
+
+### Вывод
+
+`DELETE` удаляет строки по условию `WHERE`. Без `WHERE` очищается вся таблица — поэтому
+для демонстрации «без WHERE» мы использовали тестовую копию (`SELECT * INTO`), чтобы не
+потерять данные. При удалении сотрудника важно сначала удалить его назначения из
+`EmployeeProjects` — иначе `FK_EP_Employees` не даст удалить строку из `Employees`
+(ошибка FK violation). Порядок: дочерние таблицы → родительские. После каждого `DELETE`
+полезно делать `SELECT COUNT(*)`, чтобы убедиться, что удалено ровно столько строк,
+сколько ожидалось.
