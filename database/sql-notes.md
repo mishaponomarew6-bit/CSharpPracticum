@@ -718,3 +718,66 @@ Self-join — это соединение таблицы с самой собо�
 они бы пропали из результата. Важно использовать алиасы (`e`, `m`), иначе SQL Server не поймёт,
 к какому экземпляру таблицы относится столбец. `COUNT(ManagerId)` не считает `NULL` — поэтому
 разница `COUNT(*) - COUNT(ManagerId)` сразу показывает число сотрудников без руководителя.
+
+## Task 12 — Подзапросы в WHERE
+
+### SQL
+
+```sql
+-- 12.1 Сотрудники с зарплатой выше средней
+SELECT
+    EmployeeId,
+    EmployeeName,
+    Salary,
+    DepartmentId
+FROM Employees
+WHERE Salary > (SELECT AVG(Salary) FROM Employees)
+ORDER BY Salary DESC;
+
+-- 12.2 Сотрудники с максимальной зарплатой
+SELECT
+    EmployeeId,
+    EmployeeName,
+    Salary,
+    DepartmentId
+FROM Employees
+WHERE Salary = (SELECT MAX(Salary) FROM Employees);
+```
+
+### Запрос
+
+```sql
+-- Проверка средней зарплаты
+SELECT AVG(Salary) AS AvgSalary FROM Employees;
+```
+
+### Результат
+
+**12.1** — сотрудники с зарплатой выше средней (средняя ≈ 58900):
+
+| EmployeeId | EmployeeName | Salary | DepartmentId |
+|---|---|---|---|
+| 10 | Алексей Лебедев | 90000.00 | 4 |
+| 2 | Пётр Сидоров | 72000.00 | 1 |
+| 1 | Анна Иванова | 65000.00 | 1 |
+| 5 | Ольга Смирнова | 61000.00 | 2 |
+
+**12.2** — сотрудники с максимальной зарплатой:
+
+| EmployeeId | EmployeeName | Salary | DepartmentId |
+|---|---|---|---|
+| 10 | Алексей Лебедев | 90000.00 | 4 |
+
+**12.3** — средняя зарплата:
+
+| AvgSalary |
+|---|
+| 58900.00 |
+
+### Вывод
+
+Скалярный подзапрос в `WHERE` вычисляется один раз и подставляется в условие.
+Важно: подзапрос должен возвращать **одно** значение (одну строку и один столбец) — иначе
+SQL Server вернёт ошибку «Subquery returned more than 1 value». Для сравнения с максимумом
+удобно использовать `= (SELECT MAX(...))`, для сравнения со средним — `> (SELECT AVG(...))`.
+Альтернатива — `WHERE Salary > ALL (SELECT ...)` или оконные функции, но подзапрос читается проще.
