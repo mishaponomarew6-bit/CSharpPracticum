@@ -1785,3 +1785,80 @@ ORDER BY DepartmentId;
 для вычисления отклонений (`Salary - AVG(...) OVER (...)`), долей, накопительных итогов.
 Результаты совпадают с `GROUP BY`-версией, что подтверждает корректность. Важно:
 `PARTITION BY` — аналог `GROUP BY` внутри окна; без него агрегат считается по всей таблице.
+
+## Task 25 — CTE (Common Table Expressions)
+
+### SQL
+
+```sql
+-- 25.1 Версия с подзапросом (из задания 12)
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE Salary > (SELECT AVG(Salary) FROM Employees)
+ORDER BY Salary DESC;
+
+-- 25.2 CTE-версия: сотрудники выше средней зарплаты
+WITH AvgSalary AS (
+    SELECT AVG(Salary) AS AvgSal
+    FROM Employees
+)
+SELECT e.EmployeeId, e.EmployeeName, e.Salary
+FROM Employees e
+CROSS JOIN AvgSalary a
+WHERE e.Salary > a.AvgSal
+ORDER BY e.Salary DESC;
+```
+
+### Запрос
+
+```sql
+-- 25.3 CTE: топ-3 отдела по средней зарплате
+WITH DeptAvg AS (
+    SELECT
+        DepartmentId,
+        AVG(Salary) AS AvgSalary
+    FROM Employees
+    GROUP BY DepartmentId
+)
+SELECT TOP 3
+    d.DepartmentId,
+    d.DepartmentName,
+    da.AvgSalary
+FROM DeptAvg da
+JOIN Departments d ON d.DepartmentId = da.DepartmentId
+ORDER BY da.AvgSalary DESC;
+```
+
+### Результат
+
+**25.1 / 25.2 — сотрудники выше средней зарплаты (средняя = 59200.00):**
+
+| EmployeeId | EmployeeName | Salary |
+|---|---|---|
+| 10 | Алексей Лебедев | 90000.00 |
+| 2 | Пётр Сидоров | 72000.00 |
+| 1 | Анна Иванова | 65000.00 |
+| 5 | Ольга Смирнова | 61000.00 |
+
+Оба запроса возвращают одинаковый результат — CTE-версия корректна.
+
+**25.3 — топ-3 отдела по средней зарплате:**
+
+| DepartmentId | DepartmentName | AvgSalary |
+|---|---|---|
+| 4 | Менеджмент | 90000.00 |
+| 1 | Разработка | 60000.00 |
+| 2 | Аналитика | 57000.00 |
+
+### Вывод
+
+CTE (`WITH ... AS (...)`) — это именованный временный результат, который живёт только на
+время выполнения одного запроса. Синтаксически он читается сверху вниз: сначала описываем
+`AvgSalary`, потом используем его в основном запросе — это гораздо читабельнее, чем
+вложенный подзапрос в `WHERE` (особенно когда таких подзапросов несколько или они
+используются повторно). В 25.2 использован `CROSS JOIN` с CTE из одной строки — это
+эквивалент скалярного подзапроса, но без дублирования `SELECT AVG(Salary)`. В 25.3 CTE
+`DeptAvg` уже содержит группировку, и основной запрос просто джойнит его с `Departments`
+и берёт `TOP 3`. CTE не материализуется (если не указан `MATERIALIZED` в других СУБД) —
+оптимизатор может «встроить» его в основной запрос. По сравнению с подзапросом CTE
+выигрывает в читаемости и переиспользовании, но не в производительности.
