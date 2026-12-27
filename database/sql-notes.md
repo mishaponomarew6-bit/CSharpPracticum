@@ -570,3 +570,45 @@ ORDER BY d.DepartmentName ASC, e.Salary DESC;
 Так как `Employees.DepartmentId` — обязательный внешний ключ (`NOT NULL`), сотрудников без отдела быть не может,
 поэтому результат совпадает с количеством сотрудников (10 строк). Сортировка по двум ключам:
 сначала по названию отдела (по возрастанию), затем внутри отдела — по зарплате (по убыванию).
+
+## Task 09 — LEFT JOIN: сотрудники без проектов
+
+### SQL
+
+```sql
+SELECT
+    e.EmployeeId,
+    e.EmployeeName
+FROM Employees e
+LEFT JOIN EmployeeProjects ep ON ep.EmployeeId = e.EmployeeId
+WHERE ep.EmployeeId IS NULL
+ORDER BY e.EmployeeId;
+```
+
+### Запрос
+
+```sql
+USE PracticeDB;
+GO
+
+SELECT
+    e.EmployeeId,
+    e.EmployeeName
+FROM Employees e
+LEFT JOIN EmployeeProjects ep ON ep.EmployeeId = e.EmployeeId
+WHERE ep.EmployeeId IS NULL
+ORDER BY e.EmployeeId;
+```
+
+### Результат
+
+| EmployeeId | EmployeeName |
+|---|---|
+| 9 | Наталья Соколова |
+
+### Вывод
+
+`LEFT JOIN` возвращает все строки из левой таблицы (`Employees`) и совпадающие строки из правой (`EmployeeProjects`).
+Если для сотрудника нет ни одного назначения, колонки правой таблицы заполняются `NULL`.
+Условие `ep.EmployeeId IS NULL` отфильтровывает только тех, у кого совпадений не было.
+Альтернатива — `NOT EXISTS` (см. задание 14), результат тот же.
