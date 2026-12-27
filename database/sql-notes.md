@@ -1230,3 +1230,88 @@ DROP TABLE EmployeeProjects_Backup;
 (ошибка FK violation). Порядок: дочерние таблицы → родительские. После каждого `DELETE`
 полезно делать `SELECT COUNT(*)`, чтобы убедиться, что удалено ровно столько строк,
 сколько ожидалось.
+
+## Task 18 — Транзакции: BEGIN TRAN / COMMIT / ROLLBACK
+
+### SQL
+
+```sql
+-- 18.1 Транзакция с ROLLBACK
+BEGIN TRANSACTION;
+
+UPDATE Employees
+SET Salary = Salary + 10000
+WHERE EmployeeId = 1;
+
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE EmployeeId = 1;
+
+ROLLBACK TRANSACTION;
+
+-- 18.2 Транзакция с COMMIT
+BEGIN TRANSACTION;
+
+UPDATE Employees
+SET Salary = Salary + 10000
+WHERE EmployeeId = 1;
+
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE EmployeeId = 1;
+
+COMMIT TRANSACTION;
+```
+
+### Запрос
+
+```sql
+-- Исходное значение до транзакций
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE EmployeeId = 1;
+
+-- После ROLLBACK
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE EmployeeId = 1;
+
+-- После COMMIT
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+WHERE EmployeeId = 1;
+```
+
+### Результат
+
+**Исходное значение:**
+
+| EmployeeId | EmployeeName | Salary |
+|---|---|---|
+| 1 | Анна Иванова | 65000.00 |
+
+**Транзакция с ROLLBACK:**
+
+| Этап | Salary |
+|---|---|
+| Внутри транзакции (после UPDATE) | 75000.00 |
+| После ROLLBACK | 65000.00 |
+
+**Транзакция с COMMIT:**
+
+| Этап | Salary |
+|---|---|
+| Внутри транзакции (после UPDATE) | 75000.00 |
+| После COMMIT | 75000.00 |
+
+### Вывод
+
+Транзакция — это атомарная единица работы: либо все изменения применяются (`COMMIT`),
+либо ни одно (`ROLLBACK`). Внутри транзакции изменения видны только текущему соединению;
+другие соединения их не увидят до `COMMIT` (уровень изоляции по умолчанию — `READ COMMITTED`).
+`ROLLBACK` откатывает все изменения с момента `BEGIN TRANSACTION`, возвращая данные в
+исходное состояние. `COMMIT` фиксирует изменения навсегда. Транзакции критичны для
+операций, где нужно несколько связанных изменений (например, перевод денег между счетами):
+если один шаг упадёт, `ROLLBACK` вернёт всё как было. Важно: после `BEGIN TRANSACTION`
+нужно обязательно завершить транзакцию (`COMMIT` или `ROLLBACK`), иначе она останется
+открытой и заблокирует ресурсы.
