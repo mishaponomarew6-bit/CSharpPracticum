@@ -2001,3 +2001,84 @@ SELECT GETDATE() AS CurrentDate;
 медленнее, чем `CONVERT(VARCHAR, HireDate, 104)` (русский формат `dd.mm.yyyy`), но
 читабельнее. `GETDATE()` возвращает текущую дату и время сервера — зависит от часового
 пояса сервера.
+## Task 28 — C# + SQL: подключение и SELECT
+
+### SQL
+
+```sql
+SELECT EmployeeName, Salary FROM Employees ORDER BY EmployeeId;
+```
+
+### Запрос
+
+```csharp
+// CSharpPracticum.DbClient/Task28.cs
+public static async Task RunAsync()
+{
+    string? connectionString = Environment.GetEnvironmentVariable("PRACTICE_DB_CONNECTION");
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        Console.WriteLine("Ошибка: переменная окружения PRACTICE_DB_CONNECTION не задана.");
+        return;
+    }
+
+    const string sql = "SELECT EmployeeName, Salary FROM Employees ORDER BY EmployeeId;";
+
+    try
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(sql, connection);
+        await using SqlDataReader reader = await command.ExecuteReaderAsync();
+
+        Console.WriteLine("Сотрудники из PracticeDB:");
+        Console.WriteLine("----------------------------------------");
+        while (await reader.ReadAsync())
+        {
+            string name = reader.GetString(0);
+            decimal salary = reader.GetDecimal(1);
+            Console.WriteLine($"{name,-25} {salary,12:N2}");
+        }
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine($"Ошибка SQL: {ex.Message}");
+        Console.WriteLine($"Код ошибки: {ex.Number}");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Ошибка: {ex.Message}");
+    }
+}
+```
+
+### Результат
+
+```
+Сотрудники из PracticeDB:
+----------------------------------------
+Анна Иванова                  65 000,00
+Пётр Сидоров                  72 000,00
+Мария Кузнецова               55 000,00
+Иван Петров                   48 000,00
+Ольга Смирнова                61 000,00
+Дмитрий Орлов                 58 000,00
+Елена Волкова                 52 000,00
+Сергей Морозов                45 000,00
+Наталья Соколова              43 000,00
+Алексей Лебедев               90 000,00
+```
+
+### Вывод
+
+Строка подключения берётся только из переменной окружения `PRACTICE_DB_CONNECTION` —
+никогда не хардкодится и не коммитится в git. `SqlConnection` открывается асинхронно через
+`OpenAsync()`, запрос выполняется через `ExecuteReaderAsync()`, результат читается построчно
+через `ReadAsync()`. Для получения значений используются типизированные методы
+`GetString(0)`, `GetDecimal(1)` — это безопаснее, чем `GetValue()`, и не требует приведения.
+`SqlException` ловится отдельно — у него есть `Number` (код ошибки SQL Server) и `Message`,
+что полезно для диагностики (например, ошибка входа, таймаут, нарушение FK). `await using`
+гарантирует, что `SqlConnection`, `SqlCommand` и `SqlDataReader` будут освобождены даже при
+исключении. Важно: `SqlDataReader` должен быть закрыт (или освобождён) до повторного
+использования соединения — `await using` это гарантирует.
