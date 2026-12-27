@@ -422,3 +422,100 @@ ORDER BY AvgSalary DESC;
 Вариант с `LEFT JOIN` и `COUNT(e.EmployeeId)` (вместо `COUNT(*)`) корректно обрабатывает
 отдел без сотрудников — вернёт `0`, а не потеряет строку. `AVG` для пустого отдела вернёт `NULL` —
 это ожидаемое поведение, при необходимости можно обернуть в `ISNULL(AVG(e.Salary), 0)`.
+## Task 07 — GROUP BY + HAVING: фильтрация групп
+
+### SQL
+
+```sql
+-- 7.1 Отделы с более чем 2 сотрудниками
+SELECT
+    d.DepartmentId,
+    d.DepartmentName,
+    COUNT(e.EmployeeId) AS EmployeeCount
+FROM Departments d
+JOIN Employees e ON e.DepartmentId = d.DepartmentId
+GROUP BY d.DepartmentId, d.DepartmentName
+HAVING COUNT(e.EmployeeId) > 2
+ORDER BY EmployeeCount DESC;
+
+-- 7.2 Отделы со средней зарплатой > 55000
+SELECT
+    d.DepartmentId,
+    d.DepartmentName,
+    AVG(e.Salary) AS AvgSalary
+FROM Departments d
+JOIN Employees e ON e.DepartmentId = d.DepartmentId
+GROUP BY d.DepartmentId, d.DepartmentName
+HAVING AVG(e.Salary) > 55000
+ORDER BY AvgSalary DESC;
+
+-- 7.3 Отделы с суммарной зарплатой > 150000
+SELECT
+    d.DepartmentId,
+    d.DepartmentName,
+    SUM(e.Salary) AS TotalSalary
+FROM Departments d
+JOIN Employees e ON e.DepartmentId = d.DepartmentId
+GROUP BY d.DepartmentId, d.DepartmentName
+HAVING SUM(e.Salary) > 150000
+ORDER BY TotalSalary DESC;
+
+-- 7.4 Все три условия вместе
+SELECT
+    d.DepartmentId,
+    d.DepartmentName,
+    COUNT(e.EmployeeId) AS EmployeeCount,
+    AVG(e.Salary)       AS AvgSalary,
+    SUM(e.Salary)       AS TotalSalary
+FROM Departments d
+JOIN Employees e ON e.DepartmentId = d.DepartmentId
+GROUP BY d.DepartmentId, d.DepartmentName
+HAVING COUNT(e.EmployeeId) > 2
+   AND AVG(e.Salary) > 55000
+   AND SUM(e.Salary) > 150000
+ORDER BY AvgSalary DESC;
+```
+
+### Запрос
+
+```sql
+USE PracticeDB;
+GO
+-- запросы 7.1–7.4 выше
+```
+
+### Результат
+
+**7.1** — отделы с > 2 сотрудниками:
+
+| DepartmentId | DepartmentName | EmployeeCount |
+|---|---|---|
+| 1 | Разработка | 4 |
+| 2 | Аналитика | 3 |
+
+**7.2** — отделы со средней зарплатой > 55000:
+
+| DepartmentId | DepartmentName | AvgSalary |
+|---|---|---|
+| 1 | Разработка | 60000.00 |
+| 2 | Аналитика | 57000.00 |
+
+**7.3** — отделы с суммарной зарплатой > 150000:
+
+| DepartmentId | DepartmentName | TotalSalary |
+|---|---|---|
+| 1 | Разработка | 240000.00 |
+| 2 | Аналитика | 171000.00 |
+
+**7.4** — все три условия вместе:
+
+| DepartmentId | DepartmentName | EmployeeCount | AvgSalary | TotalSalary |
+|---|---|---|---|---|
+| 1 | Разработка | 4 | 60000.00 | 240000.00 |
+| 2 | Аналитика | 3 | 57000.00 | 171000.00 |
+
+> 💡 Точные значения зависят от того, выполнялись ли задания 16 (UPDATE зарплат). Если зарплаты менялись — цифры могут отличаться, логика `HAVING` при этом остаётся верной.
+
+### Вывод
+
+`HAVING` фильтрует уже сгруппированные строки, в отличие от `WHERE`, который фильтрует строки до группировки. В `HAVING` можно использовать агрегаты (`COUNT`, `AVG`, `SUM`), а в `WHERE` — нет. Порядок выполнения: `FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY`. Если попытаться перенести условие на агрегат в `WHERE` (`WHERE COUNT(...) > 2`) — SQL Server вернёт ошибку, потому что агрегаты ещё не посчитаны.
