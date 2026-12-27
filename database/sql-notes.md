@@ -666,3 +666,55 @@ SELECT COUNT(*) AS AssignmentsCount FROM EmployeeProjects;
 иначе легко получить декартово произведение. Сортировка по трём полям даёт читаемый
 отчёт «отдел → сотрудник → проект». Если бы использовали `LEFT JOIN` вместо `INNER`,
 в результат попали бы и сотрудники без проектов — но по условию нужны только назначения.
+
+## Task 11 — Self-join: иерархия руководителей
+
+### SQL
+
+```sql
+SELECT
+    e.EmployeeId,
+    e.EmployeeName,
+    e.ManagerId,
+    m.EmployeeName AS ManagerName
+FROM Employees e
+LEFT JOIN Employees m ON m.EmployeeId = e.ManagerId
+ORDER BY e.EmployeeId;
+```
+
+### Запрос
+
+```sql
+-- Проверка: сколько сотрудников имеют руководителя
+SELECT
+    COUNT(*) AS TotalEmployees,
+    COUNT(ManagerId) AS WithManager,
+    COUNT(*) - COUNT(ManagerId) AS WithoutManager
+FROM Employees;
+```
+
+### Результат
+
+| EmployeeId | EmployeeName | ManagerId | ManagerName |
+|---|---|---|---|
+| 1 | Анна Иванова | NULL | NULL |
+| 2 | Пётр Сидоров | NULL | NULL |
+| 3 | Мария Кузнецова | 2 | Пётр Сидоров |
+| 4 | Иван Петров | 1 | Анна Иванова |
+| 5 | Ольга Смирнова | NULL | NULL |
+| 6 | Дмитрий Орлов | 5 | Ольга Смирнова |
+| 7 | Елена Волкова | NULL | NULL |
+| 8 | Сергей Морозов | NULL | NULL |
+| 9 | Наталья Соколова | 10 | Алексей Лебедев |
+| 10 | Алексей Лебедев | NULL | NULL |
+
+Проверочный запрос: TotalEmployees = 10, WithManager = 4, WithoutManager = 6.
+
+### Вывод
+
+Self-join — это соединение таблицы с самой собой. Здесь таблица `Employees` соединяется
+сама с собой по условию `m.EmployeeId = e.ManagerId`, где `e` — сотрудник, `m` — его руководитель.
+Использован `LEFT JOIN`, потому что у части сотрудников `ManagerId IS NULL` — при `INNER JOIN`
+они бы пропали из результата. Важно использовать алиасы (`e`, `m`), иначе SQL Server не поймёт,
+к какому экземпляру таблицы относится столбец. `COUNT(ManagerId)` не считает `NULL` — поэтому
+разница `COUNT(*) - COUNT(ManagerId)` сразу показывает число сотрудников без руководителя.
