@@ -2185,3 +2185,111 @@ SQL Server воспримет это как строку-значение, а н
 строки в текущей области — это надёжнее, чем `@@IDENTITY` (который может вернуть ID из
 триггера). `SqlException.Number == 547` — нарушение FK; такие ошибки нужно обрабатывать
 и показывать пользователю понятное сообщение.
+
+## Task 30 — C# + SQL: мини-отчёт по отделам
+
+### SQL
+
+```sql
+SELECT
+    d.DepartmentName,
+    COUNT(e.EmployeeId) AS EmpCount,
+    AVG(e.Salary)       AS AvgSalary
+FROM Departments d
+LEFT JOIN Employees e ON d.DepartmentId = e.DepartmentId
+GROUP BY d.DepartmentName
+ORDER BY d.DepartmentName;
+```
+
+### Запрос
+
+```csharp
+// CSharpPracticum.DbClient/Task30.cs
+public static async Task RunAsync()
+{
+    string? connectionString = Environment.GetEnvironmentVariable("PRACTICE_DB_CONNECTION");
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        Console.WriteLine("Ошибка: переменная окружения PRACTICE_DB_CONNECTION не задана.");
+        return;
+    }
+
+    const string sql = @"
+SELECT
+    d.DepartmentName,
+    COUNT(e.EmployeeId) AS EmpCount,
+    AVG(e.Salary)       AS AvgSalary
+FROM Departments d
+LEFT JOIN Employees e ON d.DepartmentId = e.DepartmentId
+GROUP BY d.DepartmentName
+ORDER BY d.DepartmentName;";
+
+    try
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        await using var command = new SqlCommand(sql, connection);
+        await using SqlDataReader reader = await command.ExecuteReaderAsync();
+
+        Console.WriteLine("Отчёт по отделам:");
+        Console.WriteLine(new string('-', 60));
+        Console.WriteLine($"{"Department",-25} {"EmpCount",10} {"AvgSalary",15}");
+        Console.WriteLine(new string('-', 60));
+
+        bool hasRows = false;
+        while (await reader.ReadAsync())
+        {
+            hasRows = true;
+            string dept = reader.GetString(0);
+            int count = reader.GetInt32(1);
+            decimal avg = reader.IsDBNull(2) ? 0m : reader.GetDecimal(2);
+
+            Console.WriteLine($"{dept,-25} {count,10} {avg,15:N2}");
+        }
+
+        if (!hasRows)
+        {
+            Console.WriteLine("(нет данных)");
+        }
+        Console.WriteLine(new string('-', 60));
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine($"Ошибка SQL: {ex.Message}");
+        Console.WriteLine($"Код ошибки: {ex.Number}");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Ошибка: {ex.Message}");
+    }
+}
+```
+
+### Результат
+
+```
+Отчёт по отделам:
+------------------------------------------------------------
+Department                  EmpCount       AvgSalary
+------------------------------------------------------------
+Аналитика                          3        57 000,00
+Менеджмент                         1        90 000,00
+Разработка                         4        60 000,00
+Тестирование                       2        44 000,00
+------------------------------------------------------------
+```
+
+### Вывод
+
+Отчёт строится через `LEFT JOIN` от `Departments` к `Employees` — это важно: если бы
+использовали `INNER JOIN`, отделы без сотрудников вообще не попали бы в результат.
+`GROUP BY d.DepartmentName` группирует по названию отдела, `COUNT(e.EmployeeId)` считает
+сотрудников (для отдела без сотрудников вернёт 0, потому что `COUNT` игнорирует `NULL`),
+`AVG(e.Salary)` считает среднюю (для отдела без сотрудников вернёт `NULL` — обрабатываем
+через `reader.IsDBNull(2)` и подставляем `0m`). `ExecuteReader` используется, потому что
+запрос возвращает несколько строк — в отличие от `ExecuteScalar` (одно значение) или
+`ExecuteNonQuery` (без результата). Выравнивание в консоли достигается форматированием
+`{dept,-25}` (левое выравнивание шириной 25), `{count,10}` (правое шириной 10),
+`{avg,15:N2}` (правое шириной 15 с двумя знаками после запятой). `ORDER BY` в SQL
+обеспечивает стабильный порядок строк в отчёте.
