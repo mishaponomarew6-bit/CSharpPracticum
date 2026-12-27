@@ -1315,3 +1315,93 @@ WHERE EmployeeId = 1;
 если один шаг упадёт, `ROLLBACK` вернёт всё как было. Важно: после `BEGIN TRANSACTION`
 нужно обязательно завершить транзакцию (`COMMIT` или `ROLLBACK`), иначе она останется
 открытой и заблокирует ресурсы.
+
+## Task 19 — Представления (VIEW)
+
+### SQL
+
+```sql
+-- 19.1 Создание представления
+CREATE VIEW vw_EmployeeDetails AS
+SELECT
+    e.EmployeeId,
+    e.EmployeeName,
+    d.DepartmentName,
+    p.ProjectName,
+    ep.Hours
+FROM Employees e
+JOIN Departments d       ON d.DepartmentId = e.DepartmentId
+JOIN EmployeeProjects ep ON ep.EmployeeId  = e.EmployeeId
+JOIN Projects p          ON p.ProjectId    = ep.ProjectId;
+GO
+```
+
+### Запрос
+
+```sql
+-- 19.2 Использование представления
+SELECT * FROM vw_EmployeeDetails
+ORDER BY DepartmentName, EmployeeName, ProjectName;
+
+-- 19.3 Фильтр по представлению
+SELECT EmployeeName, ProjectName, Hours
+FROM vw_EmployeeDetails
+WHERE DepartmentName = N'Разработка'
+ORDER BY EmployeeName;
+
+-- 19.4 Удаление представления
+DROP VIEW vw_EmployeeDetails;
+
+-- 19.5 Проверка, что представление удалено
+SELECT TABLE_NAME
+FROM INFORMATION_SCHEMA.VIEWS
+WHERE TABLE_NAME = 'vw_EmployeeDetails';
+```
+
+### Результат
+
+**19.2 — SELECT * FROM vw_EmployeeDetails (14 строк):**
+
+| EmployeeId | EmployeeName | DepartmentName | ProjectName | Hours |
+|---|---|---|---|---|
+| 6 | Дмитрий Орлов | Аналитика | AI Assistant | 50 |
+| 6 | Дмитрий Орлов | Аналитика | Data Warehouse | 70 |
+| 5 | Ольга Смирнова | Аналитика | Data Warehouse | 110 |
+| 7 | Елена Волкова | Аналитика | Mobile App | 95 |
+| 10 | Алексей Лебедев | Менеджмент | AI Assistant | 200 |
+| 10 | Алексей Лебедев | Менеджмент | CRM System | 30 |
+| 1 | Анна Иванова | Разработка | CRM System | 120 |
+| 1 | Анна Иванова | Разработка | Data Warehouse | 80 |
+| 4 | Иван Петров | Разработка | Legacy Refactor | 40 |
+| 4 | Иван Петров | Разработка | Mobile App | 90 |
+| 3 | Мария Кузнецова | Разработка | Mobile App | 100 |
+| 2 | Пётр Сидоров | Разработка | AI Assistant | 60 |
+| 2 | Пётр Сидоров | Разработка | CRM System | 150 |
+| 8 | Сергей Морозов | Тестирование | Legacy Refactor | 130 |
+
+**19.3 — фильтр по отделу «Разработка»:**
+
+| EmployeeName | ProjectName | Hours |
+|---|---|---|
+| Анна Иванова | CRM System | 120 |
+| Анна Иванова | Data Warehouse | 80 |
+| Иван Петров | Legacy Refactor | 40 |
+| Иван Петров | Mobile App | 90 |
+| Мария Кузнецова | Mobile App | 100 |
+| Пётр Сидоров | AI Assistant | 60 |
+| Пётр Сидоров | CRM System | 150 |
+
+**19.4 — DROP VIEW:** выполнен без ошибок.
+
+**19.5 — проверка:** пустой результат — представление удалено.
+
+### Вывод
+
+Представление (VIEW) — это сохранённый запрос, который ведёт себя как виртуальная таблица.
+Оно не хранит данные, а выполняет `SELECT` каждый раз при обращении. Плюсы: инкапсуляция
+сложных JOIN-ов (пишем `SELECT * FROM vw_EmployeeDetails` вместо 4-табличного JOIN),
+упрощение доступа, возможность ограничить видимые колонки. Минусы: при частом использовании
+может быть медленнее прямого запроса (оптимизатор не всегда может «протолкнуть» условие
+внутрь представления). `DROP VIEW` удаляет только определение, данные таблиц не затрагиваются.
+Важно: `CREATE VIEW` должен быть первым оператором в пакете — поэтому используется `GO`
+перед ним и после.
