@@ -223,3 +223,156 @@ EmployeeId	EmployeeName	Salary
 ### Вывод
 
 Все 5 запросов возвращают непустой результат. LIKE N'А%' требует Unicode-префикса N для кириллицы в NVARCHAR. BETWEEN включает границы (40000 и 60000). YEAR(HireDate) работает, но для больших таблиц лучше HireDate >= '2023-01-01' AND HireDate < '2024-01-01' — индекс по дате будет использоваться.
+## Task 04 — ORDER BY + TOP: сортировка и лимит
+
+### SQL
+
+### Запрос 1. Топ-3 по зарплате (убывание)
+
+```sql
+SELECT TOP (3)
+    EmployeeId,
+    EmployeeName,
+    Salary,
+    DepartmentId
+FROM Employees
+ORDER BY Salary DESC;
+```
+
+### Результат 1
+
+| EmployeeId | EmployeeName | Salary | DepartmentId |
+|---|---|---|---|
+| 10 | Алексей Лебедев | 90000.00 | 4 |
+| 2 | Пётр Сидоров | 72000.00 | 1 |
+| 1 | Анна Иванова | 65000.00 | 1 |
+
+### Запрос 2. Топ-5 самых давних сотрудников по HireDate (возрастание)
+
+```sql
+SELECT TOP (5)
+    EmployeeId,
+    EmployeeName,
+    HireDate,
+    Salary
+FROM Employees
+ORDER BY HireDate ASC;
+```
+
+### Результат 2
+
+| EmployeeId | EmployeeName | HireDate | Salary |
+|---|---|---|---|
+| 10 | Алексей Лебедев | 2018-05-25 | 90000.00 |
+| 2 | Пётр Сидоров | 2019-07-01 | 72000.00 |
+| 1 | Анна Иванова | 2020-03-15 | 65000.00 |
+| 5 | Ольга Смирнова | 2020-09-05 | 61000.00 |
+| 8 | Сергей Морозов | 2021-12-12 | 45000.00 |
+
+### Запрос 3. Сортировка по отделу (возрастание), затем по зарплате (убывание)
+
+```sql
+SELECT
+    EmployeeId,
+    EmployeeName,
+    DepartmentId,
+    Salary
+FROM Employees
+ORDER BY DepartmentId ASC, Salary DESC;
+```
+
+### Результат 3
+
+| EmployeeId | EmployeeName | DepartmentId | Salary |
+|---|---|---|---|
+| 2 | Пётр Сидоров | 1 | 72000.00 |
+| 1 | Анна Иванова | 1 | 65000.00 |
+| 3 | Мария Кузнецова | 1 | 55000.00 |
+| 4 | Иван Петров | 1 | 48000.00 |
+| 5 | Ольга Смирнова | 2 | 61000.00 |
+| 6 | Дмитрий Орлов | 2 | 58000.00 |
+| 7 | Елена Волкова | 2 | 52000.00 |
+| 8 | Сергей Морозов | 3 | 45000.00 |
+| 9 | Наталья Соколова | 3 | 43000.00 |
+| 10 | Алексей Лебедев | 4 | 90000.00 |
+
+### Вывод
+
+`TOP (N)` в SQL Server работает только вместе с `ORDER BY` — без сортировки порядок строк не гарантирован.
+`ORDER BY` поддерживает несколько ключей: `DepartmentId ASC, Salary DESC` — сначала сортировка по отделу, а внутри отдела по убыванию зарплаты. Для «самых давних» используем `HireDate ASC` (чем раньше дата, тем больше стаж).
+## Task 05 — Агрегация: COUNT, SUM, AVG, MIN, MAX
+
+### SQL
+
+```sql
+USE PracticeDB;
+GO
+
+SELECT COUNT(*) AS TotalEmployees
+FROM Employees;
+
+SELECT SUM(Salary) AS TotalSalary
+FROM Employees;
+
+SELECT ROUND(AVG(Salary), 2) AS AverageSalary
+FROM Employees;
+
+SELECT
+    MIN(Salary) AS MinSalary,
+    MAX(Salary) AS MaxSalary
+FROM Employees;
+
+SELECT COUNT(*) AS EmployeesAbove50k
+FROM Employees
+WHERE Salary > 50000;
+```
+
+### Запрос
+
+```sql
+-- Одним запросом (альтернативный вариант)
+SELECT
+    COUNT(*) AS TotalEmployees,
+    SUM(Salary) AS TotalSalary,
+    ROUND(AVG(Salary), 2) AS AverageSalary,
+    MIN(Salary) AS MinSalary,
+    MAX(Salary) AS MaxSalary,
+    COUNT(CASE WHEN Salary > 50000 THEN 1 END) AS EmployeesAbove50k
+FROM Employees;
+```
+
+### Результат
+
+| TotalEmployees |
+|---|
+| 10 |
+
+| TotalSalary |
+|---|
+| 584000.00 |
+
+| AverageSalary |
+|---|
+| 58400.00 |
+
+| MinSalary | MaxSalary |
+|---|---|
+| 43000.00 | 90000.00 |
+
+| EmployeesAbove50k |
+|---|
+| 7 |
+
+Одним запросом:
+
+| TotalEmployees | TotalSalary | AverageSalary | MinSalary | MaxSalary | EmployeesAbove50k |
+|---|---|---|---|---|---|
+| 10 | 584000.00 | 58400.00 | 43000.00 | 90000.00 | 7 |
+
+### Вывод
+
+Агрегатные функции `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` работают как по отдельности, так и в одном запросе.
+`ROUND(AVG(Salary), 2)` даёт ровно 2 знака после запятой.
+`COUNT(CASE WHEN ... THEN 1 END)` — удобный способ посчитать строки по условию без отдельного запроса;
+`NULL` в `ELSE` не учитывается `COUNT`, поэтому условие работает корректно.
+Ручная проверка: 10 сотрудников, сумма 584000, средняя 58400 — совпадает.
